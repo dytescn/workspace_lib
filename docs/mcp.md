@@ -1,16 +1,17 @@
 # workspace_lib MCP 服务
 
-> 状态：接口文档（对应 `workspace_lib` 1.0.1 的 FFI）
-> 更新日期：2026-10-28
+> 状态：接口文档（对应 `workspace_lib` 1.0.8 的 FFI）
+> 更新日期：2026-12-15
 > 打包产物：`target/release/workspace_lib.dll`
-> 底层接口：`post_setup`、8 组 CRUD、`post_project_archive` / `post_project_restore` / `post_save_design`
+> 底层接口：`post_setup`、8 组 CRUD、`post_project_archive` / `post_project_restore` / `post_save_design` / `post_design_version_history` / `post_open_design`
 
-本文把 `workspace_lib` 的 44 个 FFI 接口整理为 MCP 工具：工具名、输入结构、
+本文把 `workspace_lib` 的 46 个 FFI 接口整理为 MCP 工具：工具名、输入结构、
 错误语义与实现注意事项。MCP server 由宿主实现，底层通过 FFI 调用
 `workspace_lib.dll`，也可以直接依赖本 crate 的 `rlib`。
 
 `workspace_lib` 封装项目 / 工作区业务数据、设计文件与设计版本，以及保存编排；
-页面不直连 `database.dll`、`sysinfo.dll` 或 `libostfil.dll`。
+**本项目的项目管理工作（项目、特性、版本、设计文件、设计版本、保存编排）统一由
+`workspace_lib` 承担**，页面不直连 `database.dll`、`sysinfo.dll` 或 `libostfil.dll`。
 
 ---
 
@@ -82,7 +83,7 @@ int post_project_list(const char *json_in, char *json_out);
 | `version` | `project_versions` | `project_uid`、`name`、`description`、`start_time`、`publish_time`、`plan_publish_time`、`schedule`、`status`、`features_uid` | `project_uid` | 否 | `name`、`description` |
 | `version_log` | `project_version_logs` | `staff_uid`、`content`、`remark`、`log_type`、`task_uid`、`project_uid`、`features_uid` | `project_uid` | 否 | `content`、`remark` |
 | `log` | `project_logs` | `project_uid`、`task_uid`、`staff_uid`、`content`、`remark`、`log_type`、`action_type`、`to_staff_uid`、`is_comment` | `project_uid` | 否 | `content`、`remark` |
-| `design_file` | `design_files` | `project_uid`、`organ_uid`、`flow_uid`、`type_uid`、`name`、`description`、`create_by`、`cover` | `project_uid`、`name` | 否 | `name`、`description` |
+| `design_file` | `design_files` | `project_uid`、`organ_uid`、`flow_uid`、`type_uid`、`name`、`description`、`create_by`、`cover`、`fuid` | `project_uid`、`name` | 否 | `name`、`description` |
 | `design_type` | `design_types` | `type_name`、`icon`、`extra` | `type_name` | 否 | `type_name` |
 | `design_version` | `design_versions` | `cover`、`design_uid`、`child_uid`、`soft_ver`、`name`、`logs`、`fuid`、`create_by` | `design_uid` | 否 | `name`、`logs` |
 
@@ -183,7 +184,7 @@ workspace_<resource>_delete
 
 ---
 
-## 5. 工具清单（44）
+## 5. 工具清单（46）
 
 ### 5.1 初始化
 
@@ -267,10 +268,22 @@ workspace_<resource>_delete
 
 | 工具 | FFI-Symbol | 说明 | 输入 |
 | --- | --- | --- | --- |
-| `workspace_save_design` | `save_design` | 保存当前设计到工作区 | `{project_uid, file_name?, puid?, uuid?, ver?}` |
+| `workspace_save_design` | `save_design` | 保存当前设计到 workspace 项目（文件入 ostfil，元数据入数据库） | `{project_uid, file_name?, puid?, uuid?, ver?}` |
+| `workspace_design_version_history` | `design_version_history` | 版本更新历史（关联设计文件名） | `{project_uid?, design_uid?, limit?}`（二者至少一个） |
+| `workspace_open_design` | `open_design` | 把 ostfil 中的设计文件取到本地临时路径并用对应软件打开 | `{uuid}` |
 
-> `save_design` 仍调用已移除的 `cdrimex` 导出 / 封面接口，当前不可用；
-> 目录准备、写库与 `ostfil` 归档逻辑保留。以源码为准。
+> `open_design` 按设计文件 `uuid` 查 `design_files.fuid`（为空时回退最新 `design_versions.fuid`），
+> 从 `storage/<fuid>/original` 取回文件到系统临时目录并保留扩展名；打开动作统一委托
+> **`designsoft_lib`**（`design_plugins` 插件，`./plugins/designsoft_lib/designsoft_lib.dll`）
+> 的 `post_open`，由 `designsoft_lib` 通过设计软件 COM 接口打开（当前 CorelDRAW
+> `OpenDocument`），不通过子进程 / 系统默认关联程序打开。旧数据没有 `fuid` 时回退
+> `workspace/<name>` 本地文件。
+>
+> `save_design` 通过本地 `libary/coreldraw.dll` 插件完成当前文档另存
+> （`doc_info` / `doc_save_as`）与封面导出（`doc_export`）：当前文档先导出到系统临时目录，
+> 再经 `libostfil.post_storage` 归档，临时文件随即删除；**不创建 `workspace` 存储目录**，
+> 文件本体保存在 ostfil（`./storage/<uuid>/`），`design_files.fuid` 与 `design_versions.fuid`
+> 记录 ostfil uuid，其余元数据仍在 `database`。已不再依赖已移除的 `cdrimex.dll`。
 
 ---
 
@@ -387,7 +400,9 @@ workspace_<resource>_delete
 | `*_get` / `*_update` / `*_archive` / `*_restore` | 单条记录 |
 | `*_create` | `{ "id": 1, "uuid": "...", "record": {} }` |
 | `*_delete` | `{ "deleted": true, "hard": false }` |
-| `save_design` | `{uuid, puid, file_name, version_path, version_uuid, storage_uuid, cover}` |
+| `save_design` | `{uuid, puid, file_name, fuid, storage_uuid, storage_size, sha256, version_uuid, cover}` |
+| `design_version_history` | `{ "list": [], "total": 0 }`（每行含版本字段与 `design_name`） |
+| `open_design` | `{uuid, name, path, fuid, software, version}`（`software=coreldraw`，`version` 来自 COM） |
 
 ---
 
@@ -419,14 +434,14 @@ assert_eq!(ret, 0);
 
 ### 8.3 线程与超时
 
-- 所有接口同步执行；`save_design` 会调用 `sysinfo` / `cdrimex` / `ostfil`，可能较慢；
+- 所有接口同步执行；`save_design` 会调用 `sysinfo` / `coreldraw` 插件 / `ostfil`（导出封面与另存可能耗时数十秒），可能较慢；
 - 建议 MCP server 用 `spawn_blocking` 包住 FFI 调用；
 - `save_design` 建议超时 ≥ 60 秒；普通 CRUD 10 秒量级。
 
 ### 8.4 安全
 
 - 调用方不接触 SQL；字段、过滤与排序都在库内白名单校验；
-- `save_design` 会写入工作区目录与 `libostfil`，属于有副作用的写操作；
+- `save_design` 会写入 `libostfil` 存储并更新设计文件 / 版本表，属于有副作用的写操作；
 - 项目、日志内容可能包含用户数据，输出应遵循宿主脱敏策略。
 
 ---
@@ -457,9 +472,9 @@ assert_eq!(ret, 0);
 
 | 项 | 值 |
 | --- | --- |
-| 包名 / 版本 | `workspace_lib` / 1.0.1 |
+| 包名 / 版本 | `workspace_lib` / 1.0.8 |
 | 发布产物 | `workspace_lib.dll` |
-| 端点数 | 44 |
+| 端点数 | 46 |
 | 平台 | Windows（`platform-exports.windows`） |
 | 输出缓冲 | 64 KiB |
 
@@ -468,3 +483,99 @@ assert_eq!(ret, 0);
 - 新增资源沿用 `list/get/create/update/delete` 命名；
 - 新增字段必须加入资源白名单，否则更新 / 过滤会被拒绝；
 - 错误码只新增，不复用。
+
+---
+
+## 11. 插件规范（项目管理 MCP 统一约定）
+
+本节定义本项目内「项目管理类插件」与本地能力库的 MCP 接入规范。核心原则：
+
+1. **workspace = 项目管理**：项目、特性、版本、日志、设计文件、设计类型 / 版本以及
+   `save_design` 保存编排只通过 `workspace_lib` 的 MCP 工具完成；插件不得直接读写
+   `database.dll` / `designdb` / `libostfil.dll` 或 `workspace` 相关表。
+2. **本地能力库各自暴露 MCP 规范文档**（均随包发布为 `mcp.md`）：
+
+   | 能力库 | 工具命名前缀 / 规则 | MCP 规范文档（源码仓库） | 主要职责 |
+   | --- | --- | --- | --- |
+   | `workspace_lib` | `workspace_` + FFI-Symbol | `sys/workspace_lib/docs/mcp.md` | 项目管理：项目 / 特性 / 版本 / 日志 / 设计文件 / 设计版本 / 保存编排 |
+   | `material_lib` | `material_` + FFI-Symbol | `sys/material_lib/docs/mcp.md` | 素材文件 / 类型 / 版本 / 标签 / 内容搜索 |
+   | `info_lib`（即 `setting_lib`） | `info_router_*` / `info_setting_*`（`setting_*` 为别名） | `sys/info_lib/docs/mcp.md` | 路由 `router_*` + 基础信息 / 设置 `info_*`（建表、默认值、note、读写修改） |
+   | `designsoft_lib` | `design_software_*` | `sys/designsoft_lib/docs/mcp.md` | 设计软件发现、启动、状态查询 |
+
+3. **插件包的 MCP 能力声明**沿用 `designplugin_lib` 的
+   [`plugin-spec/mcp-json.md`](../../designplugin_lib/docs/plugin-spec/mcp-json.md)：
+
+   - 文件位置：包根 `mcp.json` 优先，其次 `mcp/mcp.json`；`design_*` 包必须提供；
+   - 顶层结构：`{ "tools": [ ... ] }`；
+   - 每个 tool 字段：`name`（必填非空、包内唯一）、`uuid` / `id`（建议显式、发布后不变）、
+     `ffi_symbol`（必须是动态库真实导出符号，如 `post_project_list`）、`title`（必填）、
+     `description`（必填，写清输入、输出与副作用）、`inputSchema` / `outputSchema`
+     （JSON Schema 对象）、`inputExample` / `outputExample`（与 schema 一致，不含真实密钥 /
+     用户数据 / 生产地址）、`use_ai`（0/1，缺省继承 `dytes.json.use_ai`）；
+   - 插件包内调用 workspace 项目管理时，优先声明自己的 MCP tool 并在实现中调用
+     `workspace_lib` 对应符号 / MCP 工具，不在插件核心中硬编码项目表结构或 SQL。
+
+4. **`mcp.json` 示例（项目管理工具声明片段）**：
+
+   ```json
+   {
+     "tools": [
+       {
+         "name": "project_create",
+         "uuid": "11111111-2222-4333-8444-555555555555",
+         "ffi_symbol": "post_project_create",
+         "title": "创建项目",
+         "description": "创建一个项目；name 必填。写入 workspace 项目库，有副作用。",
+         "inputSchema": {
+           "type": "object",
+           "properties": {
+             "name": { "type": "string", "minLength": 1 },
+             "description": { "type": "string" }
+           },
+           "required": ["name"],
+           "additionalProperties": false
+         },
+         "outputSchema": {
+           "type": "object",
+           "properties": {
+             "id": { "type": "integer" },
+             "uuid": { "type": "string" },
+             "record": { "type": "object" }
+           }
+         },
+         "inputExample": { "name": "263项目" },
+         "outputExample": { "id": 1, "uuid": "p-1", "record": { "name": "263项目" } },
+         "use_ai": 1
+       }
+     ]
+   }
+   ```
+
+5. **MCP 响应与错误映射（统一约定）**：
+
+   - 所有能力库 FFI 输出统一为 `{ "code": 200, "data": ..., "msg": "success" }`；
+   - MCP server 返回 `content`（摘要文本）+ `structuredContent`（原始 JSON）+
+     `isError`：`code=200` → `isError=false`，其余 `code` → `isError=true`（文本用 `msg`）；
+   - FFI 返回 `-1`（输出指针空）/ `-2`（超过 64 KiB）→ MCP server 内部错误；
+   - 各库错误码独立（见各库 MCP 文档），不得复用或改义；只增不改。
+
+6. **超时与并发建议**：
+
+   | 工具类型 | 建议超时 | 说明 |
+   | --- | --- | --- |
+   | CRUD / 查询类 | 10 秒 | 同步 SQLite 操作 |
+   | `workspace_save_design` | ≥ 60 秒 | 可能调用导出 / 封面 / `libostfil` 归档 |
+   | `design_software_start` | ≥ 60 秒 | 可能下载托管包并启动软件 |
+   | `material_file_search` / 向量检索类 | ≥ 30 秒 | 可能调用 embedding / `kv_lib` |
+
+   写操作（`*_create` / `*_update` / `*_delete` / `*_archive` / `*_restore` /
+   `*_set` / `save_design`）建议由 MCP server 串行化；高风险操作在工具描述中标注并
+   按宿主策略要求确认。
+
+7. **安全与边界**：
+
+   - 插件只通过 MCP 工具访问能力库，不接触 SQL / 文件名 / 内部路径；
+   - `secret` 类设置（如 API Key）默认脱敏，工具输出不得泄露明文；
+   - 项目 / 素材 / 日志内容可能含用户数据，遵循宿主脱敏策略；
+   - 副作用的工具（写库、归档、启动软件、下载托管包）必须在 `description` 中明确写出。
+

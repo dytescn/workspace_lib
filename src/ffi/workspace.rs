@@ -120,6 +120,7 @@ static DESIGN_FILE: Resource = Resource {
         "description",
         "create_by",
         "cover",
+        "fuid",
     ],
     required: &["project_uid", "name"],
     soft_delete: false,
@@ -286,7 +287,8 @@ pub extern "C" fn post_setup(json_in: *const c_char, json_out: *mut c_char) -> c
         db::create_table(db::PROJECT_DB, "project_version_logs", "id INTEGER PRIMARY KEY AUTOINCREMENT, uuid TEXT NOT NULL UNIQUE, staff_uid TEXT, content TEXT, remark TEXT, log_type TEXT, task_uid TEXT, project_uid TEXT, features_uid TEXT, created_at TEXT DEFAULT (datetime('now','localtime'))")?;
         db::create_table(db::PROJECT_DB, "project_logs", "id INTEGER PRIMARY KEY AUTOINCREMENT, uuid TEXT NOT NULL UNIQUE, project_uid TEXT, task_uid TEXT, staff_uid TEXT, content TEXT, remark TEXT, log_type TEXT, action_type TEXT, to_staff_uid TEXT, is_comment INTEGER DEFAULT 0, created_at TEXT DEFAULT (datetime('now','localtime'))")?;
 
-        db::create_table(db::DESIGN_DB, "design_files", "id INTEGER PRIMARY KEY AUTOINCREMENT, uuid TEXT NOT NULL UNIQUE, project_uid TEXT, organ_uid TEXT, flow_uid TEXT, type_uid TEXT, name TEXT, description TEXT, create_by TEXT, cover TEXT, created_at TEXT DEFAULT (datetime('now','localtime')), updated_at TEXT DEFAULT (datetime('now','localtime'))")?;
+        db::create_table(db::DESIGN_DB, "design_files", "id INTEGER PRIMARY KEY AUTOINCREMENT, uuid TEXT NOT NULL UNIQUE, project_uid TEXT, organ_uid TEXT, flow_uid TEXT, type_uid TEXT, name TEXT, description TEXT, create_by TEXT, cover TEXT, fuid TEXT, created_at TEXT DEFAULT (datetime('now','localtime')), updated_at TEXT DEFAULT (datetime('now','localtime'))")?;
+        ensure_design_file_fuid()?;
         db::create_table(db::DESIGN_DB, "design_types", "id INTEGER PRIMARY KEY AUTOINCREMENT, uuid TEXT NOT NULL UNIQUE, type_name TEXT, icon TEXT, extra TEXT, created_at TEXT DEFAULT (datetime('now','localtime')), updated_at TEXT DEFAULT (datetime('now','localtime'))")?;
         db::create_table(db::DESIGN_DB, "design_versions", "id INTEGER PRIMARY KEY AUTOINCREMENT, uuid TEXT NOT NULL UNIQUE, cover TEXT, design_uid TEXT, child_uid TEXT, soft_ver TEXT, name TEXT, logs TEXT, fuid TEXT, create_by TEXT, created_at TEXT DEFAULT (datetime('now','localtime')), updated_at TEXT DEFAULT (datetime('now','localtime'))")?;
 
@@ -405,17 +407,14 @@ fn data_path(value: &Value) -> String {
         .to_string()
 }
 
-fn file_path_of(value: &Value) -> String {
-    let data = value.get("data").cloned().unwrap_or(Value::Null);
-    data.get("file_path")
-        .or_else(|| data.get("path"))
-        .and_then(Value::as_str)
-        .unwrap_or("")
-        .to_string()
-}
 
 fn join(dir: &str, name: &str) -> String {
-    format!("{}{}{}", dir, MAIN_SEPARATOR, name)
+    format!(
+        "{}{}{}",
+        dir.trim_end_matches(['\\', '/']),
+        MAIN_SEPARATOR,
+        name
+    )
 }
 
 fn parse_name(path: &str) -> (String, String) {
@@ -425,6 +424,22 @@ fn parse_name(path: &str) -> (String, String) {
     let puid = parts.next().unwrap_or("").to_string();
     let uuid = parts.next().unwrap_or("").to_string();
     (puid, uuid)
+}
+
+fn ensure_design_file_fuid() -> Result<(), (i32, String)> {
+    match db::update(
+        db::DESIGN_DB,
+        "ALTER TABLE design_files ADD COLUMN fuid TEXT",
+    ) {
+        Ok(()) => Ok(()),
+        // 旧库已存在该列时忽略迁移错误。
+        Err((_, msg))
+            if msg.contains("duplicate column") || msg.contains("already exists") =>
+        {
+            Ok(())
+        }
+        Err(err) => Err(err),
+    }
 }
 
 #[no_mangle]
@@ -437,34 +452,27 @@ pub extern "C" fn post_save_design(json_in: *const c_char, json_out: *mut c_char
             .ok_or_else(|| (400103, "project_uid is required".to_string()))?;
         let ver = req.ver.unwrap_or_else(|| "26".to_string());
 
-        let run_dir = data_path(&db::sysinfo(b"post_cur_dir", json!({}))
-            .map_err(|(c, m)| (500200, format!("{} ({})", m, c)))?);
-        if run_dir.is_empty() {
-            return Err((500200, "current dir is empty".to_string()));
-        }
+        ensure_design_file_fuid()?;
 
-        let workspace_dir = data_path(
-            &db::sysinfo(b"post_create_dir", json!({ "dir_name": "workspace" }))
+        let run_dir = data_path(
+            &db::sysinfo(b"post_cur_dir", json!({}))
                 .map_err(|(c, m)| (500200, format!("{} ({})", m, c)))?,
         );
-        let versions_dir = data_path(
-            &db::sysinfo(
-                b"post_create_dir",
-                json!({ "dir_name": "workspace\\versions" }),
-            )
-            .map_err(|(c, m)| (500200, format!("{} ({})", m, c)))?,
-        );
-        if workspace_dir.is_empty() || versions_dir.is_empty() {
-            return Err((500200, "workspace dir is empty".to_string()));
+        if run_dir.is_empty() {
+            return Err((500200, "current dir is empty".to_string()));
         }
 
         let mut puid = req.puid.unwrap_or_default();
         let mut uuid = req.uuid.unwrap_or_default();
 
         if puid.is_empty() || uuid.is_empty() {
-            if let Ok(value) = db::cdrimex(b"post_current_file_path", json!({ "ver": ver })) {
-                let path = file_path_of(&value);
-                let (p, u) = parse_name(&path);
+            if let Ok(value) = db::coreldraw(b"post_doc_info", json!({})) {
+                let path = value
+                    .get("full_file_name")
+                    .and_then(Value::as_str)
+                    .or_else(|| value.get("file_path").and_then(Value::as_str))
+                    .unwrap_or("");
+                let (p, u) = parse_name(path);
                 if !p.is_empty() && !u.is_empty() {
                     puid = p;
                     uuid = u;
@@ -482,14 +490,55 @@ pub extern "C" fn post_save_design(json_in: *const c_char, json_out: *mut c_char
             .file_name
             .filter(|s| !s.is_empty())
             .unwrap_or_else(|| format!("{}_{}.cdr", puid, uuid));
-        let main_path = join(&workspace_dir, &file_name);
 
-        db::cdrimex(
-            b"post_export_file",
-            json!({ "file_src": main_path, "ver": ver }),
+        // 当前文档先导出到系统临时目录，再交给 ostfil 归档；
+        // 不创建 workspace 存储目录，文件本体保存在 ostfil，元数据入库。
+        let temp_dir = std::env::temp_dir().join("workspace_lib");
+        std::fs::create_dir_all(&temp_dir)
+            .map_err(|e| (500200, format!("prepare temp dir failed: {}", e)))?;
+        let export_path = temp_dir.join(format!("{}_{}.cdr", puid, uuid));
+        let export_path_str = export_path.to_string_lossy().to_string();
+
+        db::coreldraw(b"post_doc_save_as", json!({ "path": export_path_str }))
+            .map_err(|(c, m)| (500300, format!("export file failed: {} ({})", m, c)))?;
+        let export_size = std::fs::metadata(&export_path)
+            .map(|m| m.len())
+            .unwrap_or(0);
+        if export_size == 0 {
+            return Err((
+                500300,
+                format!("export file failed: file not written: {}", export_path_str),
+            ));
+        }
+
+        // 经 ostfil 归档当前设计文件，得到存储 uuid
+        let stored = db::ostfil(
+            b"post_storage",
+            json!({ "file_path": export_path_str }),
         )
-        .map_err(|(c, m)| (500300, format!("export file failed: {} ({})", m, c)))?;
+        .map_err(|(c, m)| (500400, format!("ostfil storage failed: {} ({})", m, c)))?;
+        let _ = std::fs::remove_file(&export_path);
+        let stored_data = stored.get("data").cloned().unwrap_or(Value::Null);
+        let storage_uuid = stored_data
+            .get("uuid")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string();
+        if storage_uuid.is_empty() {
+            return Err((500400, "ostfil returned empty uuid".to_string()));
+        }
+        let storage_size = stored_data
+            .get("size")
+            .and_then(Value::as_u64)
+            .unwrap_or(export_size);
+        let sha256 = stored_data
+            .get("sha256")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string();
 
+        let assets_dir = join(&join(&run_dir, "web"), "assets");
+        let _ = std::fs::create_dir_all(&assets_dir);
         let cover = format!(
             "{}.png",
             uuid::Uuid::new_v4()
@@ -499,12 +548,15 @@ pub extern "C" fn post_save_design(json_in: *const c_char, json_out: *mut c_char
                 .take(16)
                 .collect::<String>()
         );
-        let cover_path = join(&join(&join(&run_dir, "web"), "assets"), &cover);
-        db::cdrimex(
-            b"post_export_cover",
-            json!({ "cover_src": cover_path, "ver": ver }),
-        )
-        .map_err(|(c, m)| (500300, format!("export cover failed: {} ({})", m, c)))?;
+        let cover_path = join(&assets_dir, &cover);
+        // 封面导出失败不阻断设计文件保存（cover 置空，页面显示默认封面）。
+        let cover = match db::coreldraw(
+            b"post_doc_export",
+            json!({ "path": cover_path, "filter": "png" }),
+        ) {
+            Ok(_) if std::fs::metadata(&cover_path).map(|m| m.len()).unwrap_or(0) > 0 => cover,
+            _ => String::new(),
+        };
 
         let existing = db::query(
             db::DESIGN_DB,
@@ -516,12 +568,18 @@ pub extern "C" fn post_save_design(json_in: *const c_char, json_out: *mut c_char
         if let Some(row) = existing.first() {
             let id = row.get("id").and_then(Value::as_i64).unwrap_or(0);
             if id > 0 {
+                let mut sets = vec![
+                    format!("fuid = {}", db::esc(&storage_uuid)),
+                    format!("updated_at = {}", db::now_sql()),
+                ];
+                if !cover.is_empty() {
+                    sets.push(format!("cover = {}", db::esc(&cover)));
+                }
                 db::update(
                     db::DESIGN_DB,
                     &format!(
-                        "UPDATE design_files SET cover = {}, updated_at = {} WHERE id = {}",
-                        db::esc(&cover),
-                        db::now_sql(),
+                        "UPDATE design_files SET {} WHERE id = {}",
+                        sets.join(", "),
                         id
                     ),
                 )?;
@@ -530,11 +588,12 @@ pub extern "C" fn post_save_design(json_in: *const c_char, json_out: *mut c_char
             db::insert(
                 db::DESIGN_DB,
                 &format!(
-                    "INSERT INTO design_files (uuid, project_uid, name, cover, created_at, updated_at) VALUES ({}, {}, {}, {}, {}, {})",
+                    "INSERT INTO design_files (uuid, project_uid, name, cover, fuid, created_at, updated_at) VALUES ({}, {}, {}, {}, {}, {}, {})",
                     db::esc(&uuid),
                     db::esc(&project_uid),
                     db::esc(&file_name),
                     db::esc(&cover),
+                    db::esc(&storage_uuid),
                     db::now_sql(),
                     db::now_sql(),
                 ),
@@ -545,27 +604,6 @@ pub extern "C" fn post_save_design(json_in: *const c_char, json_out: *mut c_char
             .duration_since(std::time::UNIX_EPOCH)
             .map(|d| d.as_secs())
             .unwrap_or(0);
-        let version_name = format!("{}_{}.cdr", uuid, stamp);
-        let version_path = join(&versions_dir, &version_name);
-        db::cdrimex(
-            b"post_export_file",
-            json!({ "file_src": version_path, "ver": ver }),
-        )
-        .map_err(|(c, m)| (500300, format!("export version failed: {} ({})", m, c)))?;
-
-        // 通过 ostfil 归档版本文件，得到存储 uuid
-        let stored = db::ostfil(b"post_storage", json!({ "file_path": version_path }))
-            .map_err(|(c, m)| (500400, format!("ostfil storage failed: {} ({})", m, c)))?;
-        let storage_uuid = stored
-            .get("data")
-            .and_then(|d| d.get("uuid"))
-            .and_then(Value::as_str)
-            .unwrap_or("")
-            .to_string();
-        if storage_uuid.is_empty() {
-            return Err((500400, "ostfil returned empty uuid".to_string()));
-        }
-
         let version_uuid = uuid::Uuid::new_v4().to_string();
         db::insert(
             db::DESIGN_DB,
@@ -588,10 +626,193 @@ pub extern "C" fn post_save_design(json_in: *const c_char, json_out: *mut c_char
             "uuid": uuid,
             "puid": puid,
             "file_name": file_name,
-            "version_path": version_path,
-            "version_uuid": version_uuid,
+            "fuid": storage_uuid,
             "storage_uuid": storage_uuid,
+            "storage_size": storage_size,
+            "sha256": sha256,
+            "version_uuid": version_uuid,
             "cover": cover,
+        }))
+    })
+}
+
+// ---------------------------------------------------------------------------
+// design_version_history
+// ---------------------------------------------------------------------------
+
+#[derive(Deserialize, Default)]
+struct VersionHistoryReq {
+    project_uid: Option<String>,
+    design_uid: Option<String>,
+    limit: Option<i64>,
+}
+
+/// 版本抽屉：按项目或单个设计文件返回版本更新历史（含设计文件名）。
+#[no_mangle]
+pub extern "C" fn post_design_version_history(
+    json_in: *const c_char,
+    json_out: *mut c_char,
+) -> c_int {
+    handle(json_in, json_out, || {
+        let req: VersionHistoryReq = parse_input(json_in)?;
+        let project_uid = req.project_uid.unwrap_or_default();
+        let design_uid = req.design_uid.unwrap_or_default();
+        if project_uid.is_empty() && design_uid.is_empty() {
+            return Err((400103, "project_uid or design_uid is required".to_string()));
+        }
+        let mut conds = Vec::new();
+        if !project_uid.is_empty() {
+            conds.push(format!("f.project_uid = {}", db::esc(&project_uid)));
+        }
+        if !design_uid.is_empty() {
+            conds.push(format!("v.design_uid = {}", db::esc(&design_uid)));
+        }
+        let limit = req.limit.unwrap_or(200).clamp(1, 500);
+        let list = db::query(
+            db::DESIGN_DB,
+            &format!(
+                "SELECT v.*, f.name AS design_name FROM design_versions v JOIN design_files f ON f.uuid = v.design_uid WHERE {} ORDER BY v.id DESC LIMIT {}",
+                conds.join(" AND "),
+                limit
+            ),
+        )?;
+        let total = list.len();
+        Ok(json!({ "list": list, "total": total }))
+    })
+}
+
+// ---------------------------------------------------------------------------
+// open_design
+// ---------------------------------------------------------------------------
+
+#[derive(Deserialize, Default)]
+struct OpenDesignReq {
+    uuid: Option<String>,
+}
+
+fn safe_file_name(name: &str) -> String {
+    name.rsplit(['/', '\\']).next().unwrap_or(name).to_string()
+}
+
+/// 点击 workspace 文件：把 ostfil 中的设计文件取到临时路径，并用对应软件打开。
+#[no_mangle]
+pub extern "C" fn post_open_design(json_in: *const c_char, json_out: *mut c_char) -> c_int {
+    handle(json_in, json_out, || {
+        let req: OpenDesignReq = parse_input(json_in)?;
+        let uuid = req
+            .uuid
+            .filter(|s| !s.is_empty())
+            .ok_or_else(|| (400103, "uuid is required".to_string()))?;
+
+        let rows = db::query(
+            db::DESIGN_DB,
+            &format!(
+                "SELECT * FROM design_files WHERE uuid = {} LIMIT 1",
+                db::esc(&uuid)
+            ),
+        )?;
+        let row = rows
+            .first()
+            .ok_or_else(|| (404100, "design file not found".to_string()))?;
+        let raw_name = row
+            .get("name")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .trim()
+            .to_string();
+        let name = safe_file_name(&raw_name);
+        if name.is_empty() {
+            return Err((400103, "design file name is empty".to_string()));
+        }
+
+        let mut fuid = row
+            .get("fuid")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .trim()
+            .to_string();
+        if fuid.is_empty() {
+            let versions = db::query(
+                db::DESIGN_DB,
+                &format!(
+                    "SELECT fuid FROM design_versions WHERE design_uid = {} AND fuid IS NOT NULL AND fuid <> '' ORDER BY id DESC LIMIT 1",
+                    db::esc(&uuid)
+                ),
+            )?;
+            if let Some(version) = versions.first() {
+                fuid = version
+                    .get("fuid")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .to_string();
+            }
+        }
+
+        let mut run_dir = data_path(
+            &db::sysinfo(b"post_cur_dir", json!({}))
+                .map_err(|(c, m)| (500200, format!("{} ({})", m, c)))?,
+        );
+        if run_dir.is_empty() {
+            run_dir = std::env::current_dir()
+                .map(|p| p.to_string_lossy().to_string())
+                .unwrap_or_default();
+        }
+        if run_dir.is_empty() {
+            return Err((500200, "current dir is empty".to_string()));
+        }
+
+        let mut source_path = String::new();
+        if !fuid.is_empty() {
+            // 让 ostfil 确保 original 存在（必要时从 original.z 解压恢复）
+            let _ = db::ostfil(b"post_get_fil", json!({ "uuid": fuid }));
+            let original = join(&join(&join(&run_dir, "storage"), &fuid), "original");
+            if std::path::Path::new(&original).is_file() {
+                source_path = original;
+            }
+        }
+        if source_path.is_empty() {
+            // 历史数据兜底：旧版本曾把主文件放在 workspace/<name>
+            let legacy = join(&join(&run_dir, "workspace"), &name);
+            if std::path::Path::new(&legacy).is_file() {
+                source_path = legacy;
+            }
+        }
+        if source_path.is_empty() {
+            return Err((
+                404100,
+                "design file content not found in ostfil storage".to_string(),
+            ));
+        }
+
+        let temp_dir = std::env::temp_dir()
+            .join("workspace_lib")
+            .join("open")
+            .join(&uuid);
+        std::fs::create_dir_all(&temp_dir)
+            .map_err(|e| (500300, format!("prepare open dir failed: {}", e)))?;
+        let local_path_buf = temp_dir.join(&name);
+        let local_path = local_path_buf.to_string_lossy().to_string();
+        std::fs::copy(&source_path, &local_path_buf)
+            .map_err(|e| (500300, format!("copy design file failed: {}", e)))?;
+
+        // 打开文件统一委托 designsoft_lib 的 COM 接口（post_open），
+        // 不使用子进程 / 系统默认关联程序。
+        let opened = db::designsoft(b"post_open", json!({ "path": local_path }))
+            .map_err(|(c, m)| (500300, format!("open document failed: {} ({})", m, c)))?;
+        let data = opened.get("data").cloned().unwrap_or(Value::Null);
+        let software = data
+            .get("keyword")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string();
+
+        Ok(json!({
+            "uuid": uuid,
+            "name": name,
+            "path": local_path,
+            "fuid": fuid,
+            "software": software,
+            "version": data.get("version").cloned().unwrap_or(Value::Null),
         }))
     })
 }
@@ -599,6 +820,12 @@ pub extern "C" fn post_save_design(json_in: *const c_char, json_out: *mut c_char
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn safe_file_name_strips_directory() {
+        assert_eq!(safe_file_name("x/y/263.cdr"), "263.cdr");
+        assert_eq!(safe_file_name("D:\\a\\b.psd"), "b.psd");
+    }
 
     #[test]
     fn parse_name_splits_puid_and_uuid() {

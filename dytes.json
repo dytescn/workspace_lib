@@ -1,7 +1,7 @@
 {
   "name": "workspace_lib",
   "uuid": "6b2cac42-0389-49b1-a74a-55d133148400",
-  "version": "1.0.8",
+  "version": "1.0.9",
   "description": "project and workspace database capability",
   "keywords": [
     "workspace",
