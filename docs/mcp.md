@@ -45,11 +45,11 @@ int post_project_list(const char *json_in, char *json_out);
 | 项 | 约定 |
 | --- | --- |
 | `json_in` | NUL 结尾 UTF-8 JSON；`setup` 可为空 / `null` |
-| `json_out` | 至少 65536 字节（含结尾 NUL） |
-| 返回值 | `0` 已写入；`-1` 输出指针为空；`-2` 输出超过 64 KiB |
+| `json_out` | 至少 1 MB（1048576 字节，含结尾 NUL） |
+| 返回值 | `0` 已写入；`-1` 输出指针为空；`-2` 输出超过 1 MB |
 | 字段命名 | `snake_case` |
 | 时间 | 本地时间字符串 |
-| 输出缓冲 | 64 KiB |
+| 输出缓冲 | 1 MB |
 
 ### 2.2 错误码
 
@@ -65,7 +65,7 @@ int post_project_list(const char *json_in, char *json_out);
 | `409100` | 唯一键冲突（`uuid`） |
 | `500100` | 打开数据库失败 |
 | `500101` | SQL 执行失败 |
-| `500102` | 输出超过 64 KiB |
+| `500102` | 输出超过 1 MB |
 | `500200` | 当前目录 / 工作目录 / 版本目录准备失败 |
 | `500300` | 设计文件 / 封面导出失败 |
 | `500400` | `ostfil` 归档失败或记录写入失败 |
@@ -421,14 +421,14 @@ let lib = unsafe { Library::new("workspace_lib.dll")? };
 let f: Symbol<unsafe extern "C" fn(*const c_char, *mut c_char) -> i32> =
     unsafe { lib.get(b"post_project_list\0")? };
 let input = CString::new(r#"{"page":1,"page_size":20}"#)?;
-let mut out = vec![0 as c_char; 64 * 1024];
+let mut out = vec![0 as c_char; 1024 * 1024];
 let ret = unsafe { f(input.as_ptr(), out.as_mut_ptr()) };
 assert_eq!(ret, 0);
 ```
 
 ### 8.2 缓冲区
 
-- 固定 **64 KiB**（含 NUL）；
+- 固定 **1 MB**（含 NUL）；
 - `-2` 时不保证内容完整，应扩容重试或报内部错误；
 - `-1` 表示 `json_out` 为空，属于 server 编码错误。
 
@@ -476,7 +476,7 @@ assert_eq!(ret, 0);
 | 发布产物 | `workspace_lib.dll` |
 | 端点数 | 46 |
 | 平台 | Windows（`platform-exports.windows`） |
-| 输出缓冲 | 64 KiB |
+| 输出缓冲 | 1 MB |
 
 升级时：
 
@@ -556,7 +556,7 @@ assert_eq!(ret, 0);
    - 所有能力库 FFI 输出统一为 `{ "code": 200, "data": ..., "msg": "success" }`；
    - MCP server 返回 `content`（摘要文本）+ `structuredContent`（原始 JSON）+
      `isError`：`code=200` → `isError=false`，其余 `code` → `isError=true`（文本用 `msg`）；
-   - FFI 返回 `-1`（输出指针空）/ `-2`（超过 64 KiB）→ MCP server 内部错误；
+   - FFI 返回 `-1`（输出指针空）/ `-2`（超过 1 MB）→ MCP server 内部错误；
    - 各库错误码独立（见各库 MCP 文档），不得复用或改义；只增不改。
 
 6. **超时与并发建议**：

@@ -694,7 +694,129 @@ fn safe_file_name(name: &str) -> String {
     name.rsplit(['/', '\\']).next().unwrap_or(name).to_string()
 }
 
-/// 点击 workspace 文件：把 ostfil 中的设计文件取到临时路径，并用对应软件打开。
+/// 设计文件类型是否为 screen（大屏）。
+fn design_file_type_name(type_uid: &str) -> Result<String, (i32, String)> {
+    if type_uid.trim().is_empty() {
+        return Ok(String::new());
+    }
+    let rows = db::query(
+        db::DESIGN_DB,
+        &format!(
+            "SELECT type_name FROM design_types WHERE uuid = {} LIMIT 1",
+            db::esc(type_uid)
+        ),
+    )?;
+    Ok(rows
+        .first()
+        .and_then(|row| row.get("type_name"))
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .trim()
+        .to_string())
+}
+
+/// 按设计文件 uuid 查找对应的 `.screen` 工作目录。
+///
+/// 优先读取各 `*.screen/screen.json` 中的 `file_uuid` / `file_name` 字段；
+/// 找不到时按文件名回退（`yumen_screen65` → `yumen65.screen`）。
+fn find_screen_work_dir(run_dir: &str, uuid: &str, name: &str) -> Option<std::path::PathBuf> {
+    let root = std::path::PathBuf::from(join(run_dir, "screen"));
+    if root.is_dir() {
+        if let Ok(entries) = std::fs::read_dir(&root) {
+            for entry in entries.flatten() {
+                let dir = entry.path();
+                if !dir.is_dir() {
+                    continue;
+                }
+                let config = dir.join("screen.json");
+                if let Ok(text) = std::fs::read_to_string(&config) {
+                    if let Ok(value) = serde_json::from_str::<Value>(&text) {
+                        if value.get("file_uuid").and_then(Value::as_str) == Some(uuid) {
+                            return Some(dir);
+                        }
+                        if value.get("file_name").and_then(Value::as_str) == Some(name) {
+                            return Some(dir);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    let mut candidates: Vec<String> = Vec::new();
+    let stripped = name.replace("_screen", "");
+    if !stripped.is_empty() && stripped != name {
+        candidates.push(format!("{stripped}.screen"));
+    }
+    candidates.push(format!("{name}.screen"));
+    candidates
+        .into_iter()
+        .map(|dir_name| root.join(dir_name))
+        .find(|path| path.is_dir())
+}
+
+fn find_screen_exe(run_dir: &str) -> Option<std::path::PathBuf> {
+    let mut candidates: Vec<std::path::PathBuf> = Vec::new();
+    if let Ok(value) = std::env::var("SCREEN_EXE") {
+        let value = value.trim();
+        if !value.is_empty() {
+            candidates.push(std::path::PathBuf::from(value));
+        }
+    }
+    candidates.push(std::path::PathBuf::from(join(&join(run_dir, "apps"), "screen")).join("screen.exe"));
+    candidates.push(std::path::PathBuf::from(join(run_dir, "screen.exe")));
+    candidates.push(std::path::PathBuf::from(join(run_dir, "apps")).join("screen"));
+    candidates.into_iter().find(|path| path.is_file())
+}
+
+/// 打开 screen 类型的设计文件：先停止已有实例，再以对应 .screen 目录启动 screen。
+fn open_screen_design(run_dir: &str, uuid: &str, name: &str) -> Result<Value, (i32, String)> {
+    let work_dir = find_screen_work_dir(run_dir, uuid, name).ok_or_else(|| {
+        (
+            404100,
+            format!("screen 工作目录不存在（{}）", name),
+        )
+    })?;
+    let exe = find_screen_exe(run_dir).ok_or_else(|| {
+        (
+            500300,
+            "未找到 screen.exe（可放在 <app>\\apps\\screen\\screen.exe 或设置 SCREEN_EXE）"
+                .to_string(),
+        )
+    })?;
+    let work_dir_text = work_dir.to_string_lossy().to_string();
+
+    // 已运行的实例先停止，保证每次点击重新加载对应目录内容。
+    let _ = std::process::Command::new(&exe)
+        .arg("stop")
+        .arg("--work-dir")
+        .arg(&work_dir_text)
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status();
+
+    let child = std::process::Command::new(&exe)
+        .arg("start")
+        .arg("--work-dir")
+        .arg(&work_dir_text)
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .map_err(|err| (500300, format!("启动 screen 失败: {err}")))?;
+
+    Ok(json!({
+        "uuid": uuid,
+        "name": name,
+        "path": work_dir_text,
+        "screen": true,
+        "pid": child.id(),
+    }))
+}
+
+/// 点击 workspace 文件：把 ostfil 中的设计文件取到临时路径，并用对应软件打开；
+/// screen 类型文件改为启动 screen 运行对应 `.screen` 工作目录。
 #[no_mangle]
 pub extern "C" fn post_open_design(json_in: *const c_char, json_out: *mut c_char) -> c_int {
     handle(json_in, json_out, || {
@@ -759,6 +881,17 @@ pub extern "C" fn post_open_design(json_in: *const c_char, json_out: *mut c_char
         }
         if run_dir.is_empty() {
             return Err((500200, "current dir is empty".to_string()));
+        }
+
+        // screen 类型设计文件：不查 ostfil，直接启动 screen 运行对应的 .screen 目录。
+        let type_uid = row
+            .get("type_uid")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .trim()
+            .to_string();
+        if design_file_type_name(&type_uid)?.eq_ignore_ascii_case("screen") {
+            return open_screen_design(&run_dir, &uuid, &name);
         }
 
         let mut source_path = String::new();
