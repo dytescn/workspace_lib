@@ -1,11 +1,11 @@
 # workspace_lib MCP 服务
 
-> 状态：接口文档（对应 `workspace_lib` 1.0.8 的 FFI）
-> 更新日期：2026-12-15
+> 状态：接口文档（对应 `workspace_lib` 1.0.11+ 的 FFI）
+> 更新日期：2026-12-19
 > 打包产物：`target/release/workspace_lib.dll`
-> 底层接口：`post_setup`、8 组 CRUD、`post_project_archive` / `post_project_restore` / `post_save_design` / `post_design_version_history` / `post_open_design`
+> 底层接口：`post_setup`、11 组 CRUD、`post_project_archive` / `post_project_restore` / `post_save_design` / `post_design_version_history` / `post_open_design` / `post_screen_work_dir_list` / `post_upgrade_screen_design` / `post_import_design` / `post_design_dir_match`
 
-本文把 `workspace_lib` 的 46 个 FFI 接口整理为 MCP 工具：工具名、输入结构、
+本文把 `workspace_lib` 的 65 个 FFI 接口整理为 MCP 工具：工具名、输入结构、
 错误语义与实现注意事项。MCP server 由宿主实现，底层通过 FFI 调用
 `workspace_lib.dll`，也可以直接依赖本 crate 的 `rlib`。
 
@@ -24,7 +24,7 @@
 | HTTP（可选） | `POST /workspace_lib` + `FFI-Symbol: project_list` |
 | 输出外壳 | `{ "code": 200, "data": {}, "msg": "success" }` |
 | 只读工具 | `*_list` / `*_get` |
-| 写工具 | `*_create` / `*_update` / `*_delete` / `setup` / `*_archive` / `*_restore` / `save_design` |
+| 写工具 | `*_create` / `*_update` / `*_delete` / `setup` / `*_archive` / `*_restore` / `save_design` / `import_design` |
 
 MCP 侧建议：
 
@@ -74,7 +74,7 @@ int post_project_list(const char *json_in, char *json_out);
 
 ## 3. 资源与字段
 
-8 个资源共用一套 CRUD 语义：
+10 个资源共用一套 CRUD 语义：
 
 | 资源 | 表 | 字段 | 必填 | 软删除 | 搜索字段 |
 | --- | --- | --- | --- | --- | --- |
@@ -83,9 +83,11 @@ int post_project_list(const char *json_in, char *json_out);
 | `version` | `project_versions` | `project_uid`、`name`、`description`、`start_time`、`publish_time`、`plan_publish_time`、`schedule`、`status`、`features_uid` | `project_uid` | 否 | `name`、`description` |
 | `version_log` | `project_version_logs` | `staff_uid`、`content`、`remark`、`log_type`、`task_uid`、`project_uid`、`features_uid` | `project_uid` | 否 | `content`、`remark` |
 | `log` | `project_logs` | `project_uid`、`task_uid`、`staff_uid`、`content`、`remark`、`log_type`、`action_type`、`to_staff_uid`、`is_comment` | `project_uid` | 否 | `content`、`remark` |
-| `design_file` | `design_files` | `project_uid`、`organ_uid`、`flow_uid`、`type_uid`、`name`、`description`、`create_by`、`cover`、`fuid` | `project_uid`、`name` | 否 | `name`、`description` |
+| `design_file` | `design_files` | `project_uid`、`organ_uid`、`flow_uid`、`type_uid`、`name`、`description`、`create_by`、`cover`、`fuid`、`latest_version_uuid`、`latest_version_name` | `project_uid`、`name` | 否 | `name`、`description` |
 | `design_type` | `design_types` | `type_name`、`icon`、`extra` | `type_name` | 否 | `type_name` |
 | `design_version` | `design_versions` | `cover`、`design_uid`、`child_uid`、`soft_ver`、`name`、`logs`、`fuid`、`create_by` | `design_uid` | 否 | `name`、`logs` |
+| `design_version_object` | `design_version_objects` | `design_uid`、`version_uuid`、`project_uid`、`db_name`、`collection`、`object_uid`、`object_info` | `version_uuid` | 否 | `object_uid`、`object_info` |
+| `design_file_log` | `design_file_logs` | `design_uid`、`project_uid`、`version_uuid`、`action`、`content`、`remark`、`create_by` | `design_uid` | 否 | `content`、`remark` |
 
 每个资源都有：
 
@@ -184,13 +186,13 @@ workspace_<resource>_delete
 
 ---
 
-## 5. 工具清单（46）
+## 5. 工具清单（53）
 
 ### 5.1 初始化
 
 | 工具 | FFI-Symbol | 说明 | 输入 |
 | --- | --- | --- | --- |
-| `workspace_setup` | `setup` | 建 8 张表与索引（幂等） | 空 / `null` |
+| `workspace_setup` | `setup` | 建 11 张表与索引（幂等，含旧库列迁移） | 空 / `null` |
 
 ### 5.2 项目
 
@@ -198,7 +200,7 @@ workspace_<resource>_delete
 | --- | --- | --- |
 | `workspace_project_list` | `project_list` | 项目分页列表 |
 | `workspace_project_get` | `project_get` | 项目详情 |
-| `workspace_project_create` | `project_create` | 新建项目（`name` 必填） |
+| `workspace_project_create` | `project_create` | 新建项目（`name` 必填；只写 `projects`，不生成版本 / 日志） |
 | `workspace_project_update` | `project_update` | 更新项目 |
 | `workspace_project_delete` | `project_delete` | 删除项目（软删除） |
 | `workspace_project_archive` | `project_archive` | 归档 / 取消归档（`archived`，默认 `true`） |
@@ -263,27 +265,79 @@ workspace_<resource>_delete
 | `workspace_design_version_create` | `design_version_create` | 新建版本（`design_uid` 必填） |
 | `workspace_design_version_update` | `design_version_update` | 更新版本 |
 | `workspace_design_version_delete` | `design_version_delete` | 删除版本 |
+| `workspace_design_version_object_list` | `design_version_object_list` | 版本对象映射列表（可按 `version_uuid` / `design_uid` 过滤） |
+| `workspace_design_version_object_get` | `design_version_object_get` | 版本对象映射详情 |
+| `workspace_design_version_object_create` | `design_version_object_create` | 新建版本对象映射（`version_uuid` 必填） |
+| `workspace_design_version_object_update` | `design_version_object_update` | 更新版本对象映射 |
+| `workspace_design_version_object_delete` | `design_version_object_delete` | 删除版本对象映射 |
+| `workspace_design_file_log_list` | `design_file_log_list` | 设计文件变动日志列表（可按 `design_uid` / `project_uid` / `version_uuid` 过滤） |
+| `workspace_design_file_log_get` | `design_file_log_get` | 文件变动日志详情 |
+| `workspace_design_file_log_create` | `design_file_log_create` | 新建文件变动日志（`design_uid` 必填） |
+| `workspace_design_file_log_update` | `design_file_log_update` | 更新文件变动日志 |
+| `workspace_design_file_log_delete` | `design_file_log_delete` | 删除文件变动日志 |
 
 ### 5.8 保存编排
 
 | 工具 | FFI-Symbol | 说明 | 输入 |
 | --- | --- | --- | --- |
-| `workspace_save_design` | `save_design` | 保存当前设计到 workspace 项目（文件入 ostfil，元数据入数据库） | `{project_uid, file_name?, puid?, uuid?, ver?}` |
+| `workspace_save_design` | `save_design` | 保存当前设计到 workspace 项目并升版（文件入 ostfil，元数据入数据库） | `{project_uid, file_name?, puid?, uuid?, ver?, object_info?}` |
 | `workspace_design_version_history` | `design_version_history` | 版本更新历史（关联设计文件名） | `{project_uid?, design_uid?, limit?}`（二者至少一个） |
 | `workspace_open_design` | `open_design` | 把 ostfil 中的设计文件取到本地临时路径并用对应软件打开 | `{uuid}` |
 
 > `open_design` 按设计文件 `uuid` 查 `design_files.fuid`（为空时回退最新 `design_versions.fuid`），
 > 从 `storage/<fuid>/original` 取回文件到系统临时目录并保留扩展名；打开动作统一委托
 > **`designsoft_lib`**（`design_plugins` 插件，`./plugins/designsoft_lib/designsoft_lib.dll`）
-> 的 `post_open`，由 `designsoft_lib` 通过设计软件 COM 接口打开（当前 CorelDRAW
-> `OpenDocument`），不通过子进程 / 系统默认关联程序打开。旧数据没有 `fuid` 时回退
-> `workspace/<name>` 本地文件。
+> 的 `post_open`，并把设计类型（`design_types.type_name`，如 `cadcraft` / `vectorcraft`）作为
+> `keyword` 传入：CorelDRAW 走 COM `OpenDocument`；ArtCraft 系设计软件（CadCraft / DeckCraft /
+> DesignCraft / EffectCraft / FilmCraft / PDFCraft / PhotoCraft / VectorCraft）由便携包启动 GUI
+> 并传入文件路径；其它已安装软件按注册表 exe 启动并传入文件路径。screen 类型仍走独立的
+> `.screen` 工作目录启动分支。旧数据没有 `fuid` 时回退 `workspace/<name>` 本地文件。
 >
 > `save_design` 通过本地 `libary/coreldraw.dll` 插件完成当前文档另存
 > （`doc_info` / `doc_save_as`）与封面导出（`doc_export`）：当前文档先导出到系统临时目录，
 > 再经 `libostfil.post_storage` 归档，临时文件随即删除；**不创建 `workspace` 存储目录**，
 > 文件本体保存在 ostfil（`./storage/<uuid>/`），`design_files.fuid` 与 `design_versions.fuid`
 > 记录 ostfil uuid，其余元数据仍在 `database`。已不再依赖已移除的 `cdrimex.dll`。
+>
+> 每次 `save_design` 即一次文件升版：新增 `design_versions` 记录；在
+> `design_version_objects` 写入版本 uuid 与 designdb 对象的映射（`db_name` = 设计文件 uuid、
+> `collection` = `objects`、`object_uid` = 版本 uuid、`object_info` = 对象元信息 JSON，可由请求
+> `object_info` 覆盖，仅记录映射、不直接写 designdb 内容）；在 `design_file_logs` 按
+> `design_uid`（文件 uuid）记录 `create` / `upgrade` 变动；并更新
+> `design_files.latest_version_uuid` / `latest_version_name` 为本次版本。
+> 创建项目（`project_create`）不生成版本、映射或日志。
+
+### 5.9 screen 大屏文件
+
+| 工具 | FFI-Symbol | 说明 | 输入 |
+| --- | --- | --- | --- |
+| `workspace_screen_work_dir_list` | `screen_work_dir_list` | 列出 `<run_dir>/screen/*.screen` 工作目录、screen.json 与 design_files 注册状态 | `{app_dir?}` |
+| `workspace_upgrade_screen_design` | `upgrade_screen_design` | 注册 / 升级 screen 设计文件：写版本、版本对象映射、文件变动日志，更新 latest_version，并补齐 screen.json 关联字段 | `{design_uid?/file_uuid?, work_dir?, name?, project?, project_uid?, register?, action?, version?, logs?, source_dir?}` |
+
+> `upgrade_screen_design` 由 `screen_plugins` 的 `screen_edit` / `screen_sync` / `screen_publish` / 首次加载优化成功后自动调用（返回体带 `workspace` 字段），
+> 也供 workspace_ui “添加大屏文件”注册 `.screen` 工作目录（`register: true` + `project_uid`）。
+> 注册 / 升级时写入 `design_versions`、`design_version_objects`（`db_name` = 文件 uuid、`collection` = `objects`、`object_uid` = 版本 uuid、
+> `object_info` 含 project / work_dir / web 版本与文件摘要）、`design_file_logs`（`design_uid` = 文件 uuid，`action` = `create` / `upgrade`，
+> `remark` 记录来源 action），并更新 `design_files.latest_version_uuid` / `latest_version_name`；
+> `screen.json` 只补缺失的 `file_uuid` / `file_name` / `project` / `project_dir`，不覆盖已有值。
+> screen 工作目录查找优先 `screen.json` 的 `file_uuid` / `file_name` / `project`，其次按目录名（`yumen_screen98` → `yumen98.screen`）回退。
+
+### 5.10 添加文件 / 目录匹配规则
+
+| 工具 | FFI-Symbol | 说明 | 输入 |
+| --- | --- | --- | --- |
+| `workspace_import_design` | `import_design` | 导入本机文件/目录：可编辑设计文件迁移进 ostfil 并创建版本；目录按规则匹配（screen 注册）；`save_rule=true` 时保存目录匹配规则 | `{project_uid, path, type_uid?, type_name?, name?, description?, create_by?, save_rule?, rule_type?, pattern?}` |
+| `workspace_design_dir_match` | `design_dir_match` | 目录匹配：返回是否命中规则及对应设计类型 | `{path}` |
+| `workspace_design_dir_rule_list` | `design_dir_rule_list` | 目录匹配规则列表 | `{limit?, filter?}` |
+| `workspace_design_dir_rule_get` | `design_dir_rule_get` | 目录匹配规则详情 | `{uuid}` |
+| `workspace_design_dir_rule_create` | `design_dir_rule_create` | 新建目录匹配规则（`rule_type`、`pattern` 必填；`type_uid`/`type_name` 指定类型） | CRUD create |
+| `workspace_design_dir_rule_update` | `design_dir_rule_update` | 更新目录匹配规则 | CRUD update |
+| `workspace_design_dir_rule_delete` | `design_dir_rule_delete` | 删除目录匹配规则 | `{uuid}` |
+
+> 目录规则 `rule_type`：`path`（精确目录路径）/ `suffix`（目录名后缀，如 `.screen`）/ `has_file`（目录内包含特征文件，如 `screen.json`）。
+> 自定义规则优先于内置规则；内置规则：目录含 `screen.json` 或目录名以 `.screen` 结尾 → `screen` 类型。
+> `import_design` 文件分支：按扩展名匹配 `design_types.extra`（再按软件名 `type_name`），支持 cdr/psd/ai/indd/dwg/dxf/dwt/pptx/ppt/deckcraft/designcraft/idml/ecproj/fcproj/fcmod/pcraft/pdf/vectorcraft/svg/svgz/lightcraft；经 `libostfil.post_storage` 迁移文件并写 design_files / design_versions / design_version_objects / design_file_logs。
+> 目录分支：匹配到 `screen` 时复用 `upgrade_screen_design`（`register: true`）注册；其它目录类型暂不支持。
 
 ---
 
@@ -395,14 +449,18 @@ workspace_<resource>_delete
 
 | 工具类型 | `data` |
 | --- | --- |
-| `setup` | `{ "tables": 8, "indexes": 24 }` |
+| `setup` | `{ "tables": 11, "indexes": 30 }` |
 | `*_list` | `{ "list": [], "page": 1, "page_size": 20, "total": 0 }` |
 | `*_get` / `*_update` / `*_archive` / `*_restore` | 单条记录 |
 | `*_create` | `{ "id": 1, "uuid": "...", "record": {} }` |
 | `*_delete` | `{ "deleted": true, "hard": false }` |
-| `save_design` | `{uuid, puid, file_name, fuid, storage_uuid, storage_size, sha256, version_uuid, cover}` |
+| `save_design` | `{uuid, puid, file_name, fuid, storage_uuid, storage_size, sha256, version_uuid, version_name, latest_version_uuid, latest_version_name, object_uuid, log_uuid, cover}` |
 | `design_version_history` | `{ "list": [], "total": 0 }`（每行含版本字段与 `design_name`） |
-| `open_design` | `{uuid, name, path, fuid, software, version}`（`software=coreldraw`，`version` 来自 COM） |
+| `open_design` | `{uuid, name, path, fuid, type_name, software, keyword, entry, exe, via, version}`（CorelDRAW 常 `via=com`；ArtCraft 系 `via=package` 且含 `entry`/`exe`；其它已安装软件 `via=installed`；screen 文件额外含 `work_dir` / `project` / `port` / `screen: true`） |
+| `screen_work_dir_list` | `{ "run_dir": "...", "screen_root": "...", "count": 2, "list": [{name, stem, work_dir, project, port, file_uuid, file_name, registered, design_uid, design_name, latest_version_name}] }` |
+| `upgrade_screen_design` | `{uuid, name, project_uid, registered, work_dir, project, source_version, version_uuid, version_name, latest_version_uuid, latest_version_name, object_uuid, log_uuid, action, logs, config_updated}` |
+| `design_dir_match` | `{path, is_dir, matched, type_uid, type_name, rule: {rule_type, pattern, builtin, uuid?}}` |
+| `import_design` | 文件：`{kind:"file", uuid, name, type_uid, type_name, fuid, storage_uuid, storage_size, sha256, version_uuid, version_name, latest_version_uuid, latest_version_name, object_uuid, log_uuid}`；目录（screen）：`{kind:"screen", ...upgrade_screen_design 字段, path, rule?}` |
 
 ---
 
@@ -472,9 +530,9 @@ assert_eq!(ret, 0);
 
 | 项 | 值 |
 | --- | --- |
-| 包名 / 版本 | `workspace_lib` / 1.0.8 |
+| 包名 / 版本 | `workspace_lib` / 1.0.11+ |
 | 发布产物 | `workspace_lib.dll` |
-| 端点数 | 46 |
+| 端点数 | 65 |
 | 平台 | Windows（`platform-exports.windows`） |
 | 输出缓冲 | 1 MB |
 
