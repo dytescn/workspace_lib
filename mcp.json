@@ -1,0 +1,3394 @@
+{
+  "tools": [
+    {
+      "name": "workspace_setup",
+      "ffi_symbol": "post_setup",
+      "title": "建 11 张表与索引（幂等，含旧库列迁移）",
+      "description": "建 11 张表与索引（幂等，含旧库列迁移）",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_setup"
+    },
+    {
+      "name": "workspace_project_list",
+      "ffi_symbol": "post_project_list",
+      "title": "项目分页列表",
+      "description": "项目分页列表",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer",
+            "description": "默认 1"
+          },
+          "page_size": {
+            "type": "integer",
+            "description": "默认 20，上限 200"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "替代分页，范围 1–1000；设置后 offset=0"
+          },
+          "include_deleted": {
+            "type": "boolean",
+            "description": "仅对软删除资源有效"
+          },
+          "order": {
+            "type": "string",
+            "description": "逗号分隔；字段 + 可选 asc / desc；非法值回退默认 id DESC"
+          },
+          "filter": {
+            "type": "object",
+            "description": "过滤条件；可含 keyword、<field>_like 以及资源字段等值过滤"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_project_list"
+    },
+    {
+      "name": "workspace_project_get",
+      "ffi_symbol": "post_project_get",
+      "title": "项目详情",
+      "description": "项目详情",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "自增主键（id / uuid 至少一个）"
+          },
+          "uuid": {
+            "type": "string",
+            "description": "业务键（id / uuid 至少一个）"
+          },
+          "include_deleted": {
+            "type": "boolean",
+            "description": "是否包含已软删除记录"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_project_get"
+    },
+    {
+      "name": "workspace_project_create",
+      "ffi_symbol": "post_project_create",
+      "title": "新建项目（name 必填；只写 projects，不生成版本 / 日志）",
+      "description": "新建项目（name 必填；只写 projects，不生成版本 / 日志）",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "uuid": {
+            "type": "string",
+            "description": "可选；缺省自动生成"
+          },
+          "name": {
+            "type": "string",
+            "description": "资源名称（按资源表必填）"
+          },
+          "description": {
+            "type": "string",
+            "description": "描述"
+          }
+        },
+        "additionalProperties": true
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_project_create"
+    },
+    {
+      "name": "workspace_project_update",
+      "ffi_symbol": "post_project_update",
+      "title": "更新项目",
+      "description": "更新项目",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "自增主键（id / uuid 至少一个）"
+          },
+          "uuid": {
+            "type": "string",
+            "description": "业务键（id / uuid 至少一个）"
+          },
+          "name": {
+            "type": "string",
+            "description": "要更新的资源字段（可平铺多个，见资源表）"
+          },
+          "description": {
+            "type": "string",
+            "description": "要更新的资源字段（可平铺多个，见资源表）"
+          }
+        },
+        "additionalProperties": true
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_project_update"
+    },
+    {
+      "name": "workspace_project_delete",
+      "ffi_symbol": "post_project_delete",
+      "title": "删除项目（软删除）",
+      "description": "删除项目（软删除）",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "自增主键（id / uuid 至少一个）"
+          },
+          "uuid": {
+            "type": "string",
+            "description": "业务键（id / uuid 至少一个）"
+          },
+          "hard": {
+            "type": "boolean",
+            "description": "默认 false 软删除；true 物理删除"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_project_delete"
+    },
+    {
+      "name": "workspace_project_archive",
+      "ffi_symbol": "post_project_archive",
+      "title": "归档 / 取消归档（archived，默认 true）",
+      "description": "归档 / 取消归档（archived，默认 true）",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": true
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_project_archive"
+    },
+    {
+      "name": "workspace_project_restore",
+      "ffi_symbol": "post_project_restore",
+      "title": "从回收站恢复",
+      "description": "从回收站恢复",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": true
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_project_restore"
+    },
+    {
+      "name": "workspace_feature_list",
+      "ffi_symbol": "post_feature_list",
+      "title": "特性列表",
+      "description": "特性列表",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer",
+            "description": "默认 1"
+          },
+          "page_size": {
+            "type": "integer",
+            "description": "默认 20，上限 200"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "替代分页，范围 1–1000；设置后 offset=0"
+          },
+          "include_deleted": {
+            "type": "boolean",
+            "description": "仅对软删除资源有效"
+          },
+          "order": {
+            "type": "string",
+            "description": "逗号分隔；字段 + 可选 asc / desc；非法值回退默认 id DESC"
+          },
+          "filter": {
+            "type": "object",
+            "description": "过滤条件；可含 keyword、<field>_like 以及资源字段等值过滤"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_feature_list"
+    },
+    {
+      "name": "workspace_feature_get",
+      "ffi_symbol": "post_feature_get",
+      "title": "特性详情",
+      "description": "特性详情",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "自增主键（id / uuid 至少一个）"
+          },
+          "uuid": {
+            "type": "string",
+            "description": "业务键（id / uuid 至少一个）"
+          },
+          "include_deleted": {
+            "type": "boolean",
+            "description": "是否包含已软删除记录"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_feature_get"
+    },
+    {
+      "name": "workspace_feature_create",
+      "ffi_symbol": "post_feature_create",
+      "title": "新建特性（project_uid 必填）",
+      "description": "新建特性（project_uid 必填）",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "uuid": {
+            "type": "string",
+            "description": "可选；缺省自动生成"
+          },
+          "name": {
+            "type": "string",
+            "description": "资源名称（按资源表必填）"
+          },
+          "description": {
+            "type": "string",
+            "description": "描述"
+          }
+        },
+        "additionalProperties": true
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_feature_create"
+    },
+    {
+      "name": "workspace_feature_update",
+      "ffi_symbol": "post_feature_update",
+      "title": "更新特性",
+      "description": "更新特性",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "自增主键（id / uuid 至少一个）"
+          },
+          "uuid": {
+            "type": "string",
+            "description": "业务键（id / uuid 至少一个）"
+          },
+          "name": {
+            "type": "string",
+            "description": "要更新的资源字段（可平铺多个，见资源表）"
+          },
+          "description": {
+            "type": "string",
+            "description": "要更新的资源字段（可平铺多个，见资源表）"
+          }
+        },
+        "additionalProperties": true
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_feature_update"
+    },
+    {
+      "name": "workspace_feature_delete",
+      "ffi_symbol": "post_feature_delete",
+      "title": "删除特性",
+      "description": "删除特性",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "自增主键（id / uuid 至少一个）"
+          },
+          "uuid": {
+            "type": "string",
+            "description": "业务键（id / uuid 至少一个）"
+          },
+          "hard": {
+            "type": "boolean",
+            "description": "默认 false 软删除；true 物理删除"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_feature_delete"
+    },
+    {
+      "name": "workspace_version_list",
+      "ffi_symbol": "post_version_list",
+      "title": "版本列表",
+      "description": "版本列表",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer",
+            "description": "默认 1"
+          },
+          "page_size": {
+            "type": "integer",
+            "description": "默认 20，上限 200"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "替代分页，范围 1–1000；设置后 offset=0"
+          },
+          "include_deleted": {
+            "type": "boolean",
+            "description": "仅对软删除资源有效"
+          },
+          "order": {
+            "type": "string",
+            "description": "逗号分隔；字段 + 可选 asc / desc；非法值回退默认 id DESC"
+          },
+          "filter": {
+            "type": "object",
+            "description": "过滤条件；可含 keyword、<field>_like 以及资源字段等值过滤"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_version_list"
+    },
+    {
+      "name": "workspace_version_get",
+      "ffi_symbol": "post_version_get",
+      "title": "版本详情",
+      "description": "版本详情",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "自增主键（id / uuid 至少一个）"
+          },
+          "uuid": {
+            "type": "string",
+            "description": "业务键（id / uuid 至少一个）"
+          },
+          "include_deleted": {
+            "type": "boolean",
+            "description": "是否包含已软删除记录"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_version_get"
+    },
+    {
+      "name": "workspace_version_create",
+      "ffi_symbol": "post_version_create",
+      "title": "新建版本（project_uid 必填）",
+      "description": "新建版本（project_uid 必填）",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "uuid": {
+            "type": "string",
+            "description": "可选；缺省自动生成"
+          },
+          "name": {
+            "type": "string",
+            "description": "资源名称（按资源表必填）"
+          },
+          "description": {
+            "type": "string",
+            "description": "描述"
+          }
+        },
+        "additionalProperties": true
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_version_create"
+    },
+    {
+      "name": "workspace_version_update",
+      "ffi_symbol": "post_version_update",
+      "title": "更新版本",
+      "description": "更新版本",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "自增主键（id / uuid 至少一个）"
+          },
+          "uuid": {
+            "type": "string",
+            "description": "业务键（id / uuid 至少一个）"
+          },
+          "name": {
+            "type": "string",
+            "description": "要更新的资源字段（可平铺多个，见资源表）"
+          },
+          "description": {
+            "type": "string",
+            "description": "要更新的资源字段（可平铺多个，见资源表）"
+          }
+        },
+        "additionalProperties": true
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_version_update"
+    },
+    {
+      "name": "workspace_version_delete",
+      "ffi_symbol": "post_version_delete",
+      "title": "删除版本",
+      "description": "删除版本",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "自增主键（id / uuid 至少一个）"
+          },
+          "uuid": {
+            "type": "string",
+            "description": "业务键（id / uuid 至少一个）"
+          },
+          "hard": {
+            "type": "boolean",
+            "description": "默认 false 软删除；true 物理删除"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_version_delete"
+    },
+    {
+      "name": "workspace_version_log_list",
+      "ffi_symbol": "post_version_log_list",
+      "title": "版本日志列表",
+      "description": "版本日志列表",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer",
+            "description": "默认 1"
+          },
+          "page_size": {
+            "type": "integer",
+            "description": "默认 20，上限 200"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "替代分页，范围 1–1000；设置后 offset=0"
+          },
+          "include_deleted": {
+            "type": "boolean",
+            "description": "仅对软删除资源有效"
+          },
+          "order": {
+            "type": "string",
+            "description": "逗号分隔；字段 + 可选 asc / desc；非法值回退默认 id DESC"
+          },
+          "filter": {
+            "type": "object",
+            "description": "过滤条件；可含 keyword、<field>_like 以及资源字段等值过滤"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_version_log_list"
+    },
+    {
+      "name": "workspace_version_log_get",
+      "ffi_symbol": "post_version_log_get",
+      "title": "版本日志详情",
+      "description": "版本日志详情",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "自增主键（id / uuid 至少一个）"
+          },
+          "uuid": {
+            "type": "string",
+            "description": "业务键（id / uuid 至少一个）"
+          },
+          "include_deleted": {
+            "type": "boolean",
+            "description": "是否包含已软删除记录"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_version_log_get"
+    },
+    {
+      "name": "workspace_version_log_create",
+      "ffi_symbol": "post_version_log_create",
+      "title": "新建版本日志",
+      "description": "新建版本日志",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "uuid": {
+            "type": "string",
+            "description": "可选；缺省自动生成"
+          },
+          "name": {
+            "type": "string",
+            "description": "资源名称（按资源表必填）"
+          },
+          "description": {
+            "type": "string",
+            "description": "描述"
+          }
+        },
+        "additionalProperties": true
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_version_log_create"
+    },
+    {
+      "name": "workspace_version_log_update",
+      "ffi_symbol": "post_version_log_update",
+      "title": "更新版本日志",
+      "description": "更新版本日志",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "自增主键（id / uuid 至少一个）"
+          },
+          "uuid": {
+            "type": "string",
+            "description": "业务键（id / uuid 至少一个）"
+          },
+          "name": {
+            "type": "string",
+            "description": "要更新的资源字段（可平铺多个，见资源表）"
+          },
+          "description": {
+            "type": "string",
+            "description": "要更新的资源字段（可平铺多个，见资源表）"
+          }
+        },
+        "additionalProperties": true
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_version_log_update"
+    },
+    {
+      "name": "workspace_version_log_delete",
+      "ffi_symbol": "post_version_log_delete",
+      "title": "删除版本日志",
+      "description": "删除版本日志",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "自增主键（id / uuid 至少一个）"
+          },
+          "uuid": {
+            "type": "string",
+            "description": "业务键（id / uuid 至少一个）"
+          },
+          "hard": {
+            "type": "boolean",
+            "description": "默认 false 软删除；true 物理删除"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_version_log_delete"
+    },
+    {
+      "name": "workspace_log_list",
+      "ffi_symbol": "post_log_list",
+      "title": "项目动态列表",
+      "description": "项目动态列表",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer",
+            "description": "默认 1"
+          },
+          "page_size": {
+            "type": "integer",
+            "description": "默认 20，上限 200"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "替代分页，范围 1–1000；设置后 offset=0"
+          },
+          "include_deleted": {
+            "type": "boolean",
+            "description": "仅对软删除资源有效"
+          },
+          "order": {
+            "type": "string",
+            "description": "逗号分隔；字段 + 可选 asc / desc；非法值回退默认 id DESC"
+          },
+          "filter": {
+            "type": "object",
+            "description": "过滤条件；可含 keyword、<field>_like 以及资源字段等值过滤"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_log_list"
+    },
+    {
+      "name": "workspace_log_get",
+      "ffi_symbol": "post_log_get",
+      "title": "项目动态详情",
+      "description": "项目动态详情",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "自增主键（id / uuid 至少一个）"
+          },
+          "uuid": {
+            "type": "string",
+            "description": "业务键（id / uuid 至少一个）"
+          },
+          "include_deleted": {
+            "type": "boolean",
+            "description": "是否包含已软删除记录"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_log_get"
+    },
+    {
+      "name": "workspace_log_create",
+      "ffi_symbol": "post_log_create",
+      "title": "新建动态 / 评论",
+      "description": "新建动态 / 评论",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "uuid": {
+            "type": "string",
+            "description": "可选；缺省自动生成"
+          },
+          "name": {
+            "type": "string",
+            "description": "资源名称（按资源表必填）"
+          },
+          "description": {
+            "type": "string",
+            "description": "描述"
+          }
+        },
+        "additionalProperties": true
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_log_create"
+    },
+    {
+      "name": "workspace_log_update",
+      "ffi_symbol": "post_log_update",
+      "title": "更新动态",
+      "description": "更新动态",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "自增主键（id / uuid 至少一个）"
+          },
+          "uuid": {
+            "type": "string",
+            "description": "业务键（id / uuid 至少一个）"
+          },
+          "name": {
+            "type": "string",
+            "description": "要更新的资源字段（可平铺多个，见资源表）"
+          },
+          "description": {
+            "type": "string",
+            "description": "要更新的资源字段（可平铺多个，见资源表）"
+          }
+        },
+        "additionalProperties": true
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_log_update"
+    },
+    {
+      "name": "workspace_log_delete",
+      "ffi_symbol": "post_log_delete",
+      "title": "删除动态",
+      "description": "删除动态",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "自增主键（id / uuid 至少一个）"
+          },
+          "uuid": {
+            "type": "string",
+            "description": "业务键（id / uuid 至少一个）"
+          },
+          "hard": {
+            "type": "boolean",
+            "description": "默认 false 软删除；true 物理删除"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_log_delete"
+    },
+    {
+      "name": "workspace_design_file_list",
+      "ffi_symbol": "post_design_file_list",
+      "title": "设计文件列表",
+      "description": "设计文件列表",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer",
+            "description": "默认 1"
+          },
+          "page_size": {
+            "type": "integer",
+            "description": "默认 20，上限 200"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "替代分页，范围 1–1000；设置后 offset=0"
+          },
+          "include_deleted": {
+            "type": "boolean",
+            "description": "仅对软删除资源有效"
+          },
+          "order": {
+            "type": "string",
+            "description": "逗号分隔；字段 + 可选 asc / desc；非法值回退默认 id DESC"
+          },
+          "filter": {
+            "type": "object",
+            "description": "过滤条件；可含 keyword、<field>_like 以及资源字段等值过滤"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_design_file_list"
+    },
+    {
+      "name": "workspace_design_file_get",
+      "ffi_symbol": "post_design_file_get",
+      "title": "设计文件详情",
+      "description": "设计文件详情",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "自增主键（id / uuid 至少一个）"
+          },
+          "uuid": {
+            "type": "string",
+            "description": "业务键（id / uuid 至少一个）"
+          },
+          "include_deleted": {
+            "type": "boolean",
+            "description": "是否包含已软删除记录"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_design_file_get"
+    },
+    {
+      "name": "workspace_design_file_create",
+      "ffi_symbol": "post_design_file_create",
+      "title": "新建设计文件（project_uid、name 必填）",
+      "description": "新建设计文件（project_uid、name 必填）",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "uuid": {
+            "type": "string",
+            "description": "可选；缺省自动生成"
+          },
+          "name": {
+            "type": "string",
+            "description": "资源名称（按资源表必填）"
+          },
+          "description": {
+            "type": "string",
+            "description": "描述"
+          }
+        },
+        "additionalProperties": true
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_design_file_create"
+    },
+    {
+      "name": "workspace_design_file_update",
+      "ffi_symbol": "post_design_file_update",
+      "title": "更新设计文件",
+      "description": "更新设计文件",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "自增主键（id / uuid 至少一个）"
+          },
+          "uuid": {
+            "type": "string",
+            "description": "业务键（id / uuid 至少一个）"
+          },
+          "name": {
+            "type": "string",
+            "description": "要更新的资源字段（可平铺多个，见资源表）"
+          },
+          "description": {
+            "type": "string",
+            "description": "要更新的资源字段（可平铺多个，见资源表）"
+          }
+        },
+        "additionalProperties": true
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_design_file_update"
+    },
+    {
+      "name": "workspace_design_file_delete",
+      "ffi_symbol": "post_design_file_delete",
+      "title": "删除设计文件",
+      "description": "删除设计文件",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "自增主键（id / uuid 至少一个）"
+          },
+          "uuid": {
+            "type": "string",
+            "description": "业务键（id / uuid 至少一个）"
+          },
+          "hard": {
+            "type": "boolean",
+            "description": "默认 false 软删除；true 物理删除"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_design_file_delete"
+    },
+    {
+      "name": "workspace_design_type_list",
+      "ffi_symbol": "post_design_type_list",
+      "title": "设计类型列表",
+      "description": "设计类型列表",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer",
+            "description": "默认 1"
+          },
+          "page_size": {
+            "type": "integer",
+            "description": "默认 20，上限 200"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "替代分页，范围 1–1000；设置后 offset=0"
+          },
+          "include_deleted": {
+            "type": "boolean",
+            "description": "仅对软删除资源有效"
+          },
+          "order": {
+            "type": "string",
+            "description": "逗号分隔；字段 + 可选 asc / desc；非法值回退默认 id DESC"
+          },
+          "filter": {
+            "type": "object",
+            "description": "过滤条件；可含 keyword、<field>_like 以及资源字段等值过滤"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_design_type_list"
+    },
+    {
+      "name": "workspace_design_type_get",
+      "ffi_symbol": "post_design_type_get",
+      "title": "设计类型详情",
+      "description": "设计类型详情",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "自增主键（id / uuid 至少一个）"
+          },
+          "uuid": {
+            "type": "string",
+            "description": "业务键（id / uuid 至少一个）"
+          },
+          "include_deleted": {
+            "type": "boolean",
+            "description": "是否包含已软删除记录"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_design_type_get"
+    },
+    {
+      "name": "workspace_design_type_create",
+      "ffi_symbol": "post_design_type_create",
+      "title": "新建类型（type_name 必填）",
+      "description": "新建类型（type_name 必填）",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "uuid": {
+            "type": "string",
+            "description": "可选；缺省自动生成"
+          },
+          "name": {
+            "type": "string",
+            "description": "资源名称（按资源表必填）"
+          },
+          "description": {
+            "type": "string",
+            "description": "描述"
+          }
+        },
+        "additionalProperties": true
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_design_type_create"
+    },
+    {
+      "name": "workspace_design_type_update",
+      "ffi_symbol": "post_design_type_update",
+      "title": "更新类型",
+      "description": "更新类型",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "自增主键（id / uuid 至少一个）"
+          },
+          "uuid": {
+            "type": "string",
+            "description": "业务键（id / uuid 至少一个）"
+          },
+          "name": {
+            "type": "string",
+            "description": "要更新的资源字段（可平铺多个，见资源表）"
+          },
+          "description": {
+            "type": "string",
+            "description": "要更新的资源字段（可平铺多个，见资源表）"
+          }
+        },
+        "additionalProperties": true
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_design_type_update"
+    },
+    {
+      "name": "workspace_design_type_delete",
+      "ffi_symbol": "post_design_type_delete",
+      "title": "删除类型",
+      "description": "删除类型",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "自增主键（id / uuid 至少一个）"
+          },
+          "uuid": {
+            "type": "string",
+            "description": "业务键（id / uuid 至少一个）"
+          },
+          "hard": {
+            "type": "boolean",
+            "description": "默认 false 软删除；true 物理删除"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_design_type_delete"
+    },
+    {
+      "name": "workspace_design_version_list",
+      "ffi_symbol": "post_design_version_list",
+      "title": "设计版本列表",
+      "description": "设计版本列表",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer",
+            "description": "默认 1"
+          },
+          "page_size": {
+            "type": "integer",
+            "description": "默认 20，上限 200"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "替代分页，范围 1–1000；设置后 offset=0"
+          },
+          "include_deleted": {
+            "type": "boolean",
+            "description": "仅对软删除资源有效"
+          },
+          "order": {
+            "type": "string",
+            "description": "逗号分隔；字段 + 可选 asc / desc；非法值回退默认 id DESC"
+          },
+          "filter": {
+            "type": "object",
+            "description": "过滤条件；可含 keyword、<field>_like 以及资源字段等值过滤"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_design_version_list"
+    },
+    {
+      "name": "workspace_design_version_get",
+      "ffi_symbol": "post_design_version_get",
+      "title": "设计版本详情",
+      "description": "设计版本详情",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "自增主键（id / uuid 至少一个）"
+          },
+          "uuid": {
+            "type": "string",
+            "description": "业务键（id / uuid 至少一个）"
+          },
+          "include_deleted": {
+            "type": "boolean",
+            "description": "是否包含已软删除记录"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_design_version_get"
+    },
+    {
+      "name": "workspace_design_version_create",
+      "ffi_symbol": "post_design_version_create",
+      "title": "新建版本（design_uid 必填）",
+      "description": "新建版本（design_uid 必填）",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "uuid": {
+            "type": "string",
+            "description": "可选；缺省自动生成"
+          },
+          "name": {
+            "type": "string",
+            "description": "资源名称（按资源表必填）"
+          },
+          "description": {
+            "type": "string",
+            "description": "描述"
+          }
+        },
+        "additionalProperties": true
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_design_version_create"
+    },
+    {
+      "name": "workspace_design_version_update",
+      "ffi_symbol": "post_design_version_update",
+      "title": "更新版本",
+      "description": "更新版本",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "自增主键（id / uuid 至少一个）"
+          },
+          "uuid": {
+            "type": "string",
+            "description": "业务键（id / uuid 至少一个）"
+          },
+          "name": {
+            "type": "string",
+            "description": "要更新的资源字段（可平铺多个，见资源表）"
+          },
+          "description": {
+            "type": "string",
+            "description": "要更新的资源字段（可平铺多个，见资源表）"
+          }
+        },
+        "additionalProperties": true
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_design_version_update"
+    },
+    {
+      "name": "workspace_design_version_delete",
+      "ffi_symbol": "post_design_version_delete",
+      "title": "删除版本",
+      "description": "删除版本",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "自增主键（id / uuid 至少一个）"
+          },
+          "uuid": {
+            "type": "string",
+            "description": "业务键（id / uuid 至少一个）"
+          },
+          "hard": {
+            "type": "boolean",
+            "description": "默认 false 软删除；true 物理删除"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_design_version_delete"
+    },
+    {
+      "name": "workspace_design_version_object_list",
+      "ffi_symbol": "post_design_version_object_list",
+      "title": "版本对象映射列表（可按 version_uuid / design_uid 过滤）",
+      "description": "版本对象映射列表（可按 version_uuid / design_uid 过滤）",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer",
+            "description": "默认 1"
+          },
+          "page_size": {
+            "type": "integer",
+            "description": "默认 20，上限 200"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "替代分页，范围 1–1000；设置后 offset=0"
+          },
+          "include_deleted": {
+            "type": "boolean",
+            "description": "仅对软删除资源有效"
+          },
+          "order": {
+            "type": "string",
+            "description": "逗号分隔；字段 + 可选 asc / desc；非法值回退默认 id DESC"
+          },
+          "filter": {
+            "type": "object",
+            "description": "过滤条件；可含 keyword、<field>_like 以及资源字段等值过滤"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_design_version_object_list"
+    },
+    {
+      "name": "workspace_design_version_object_get",
+      "ffi_symbol": "post_design_version_object_get",
+      "title": "版本对象映射详情",
+      "description": "版本对象映射详情",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "自增主键（id / uuid 至少一个）"
+          },
+          "uuid": {
+            "type": "string",
+            "description": "业务键（id / uuid 至少一个）"
+          },
+          "include_deleted": {
+            "type": "boolean",
+            "description": "是否包含已软删除记录"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_design_version_object_get"
+    },
+    {
+      "name": "workspace_design_version_object_create",
+      "ffi_symbol": "post_design_version_object_create",
+      "title": "新建版本对象映射（version_uuid 必填）",
+      "description": "新建版本对象映射（version_uuid 必填）",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "uuid": {
+            "type": "string",
+            "description": "可选；缺省自动生成"
+          },
+          "name": {
+            "type": "string",
+            "description": "资源名称（按资源表必填）"
+          },
+          "description": {
+            "type": "string",
+            "description": "描述"
+          }
+        },
+        "additionalProperties": true
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_design_version_object_create"
+    },
+    {
+      "name": "workspace_design_version_object_update",
+      "ffi_symbol": "post_design_version_object_update",
+      "title": "更新版本对象映射",
+      "description": "更新版本对象映射",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "自增主键（id / uuid 至少一个）"
+          },
+          "uuid": {
+            "type": "string",
+            "description": "业务键（id / uuid 至少一个）"
+          },
+          "name": {
+            "type": "string",
+            "description": "要更新的资源字段（可平铺多个，见资源表）"
+          },
+          "description": {
+            "type": "string",
+            "description": "要更新的资源字段（可平铺多个，见资源表）"
+          }
+        },
+        "additionalProperties": true
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_design_version_object_update"
+    },
+    {
+      "name": "workspace_design_version_object_delete",
+      "ffi_symbol": "post_design_version_object_delete",
+      "title": "删除版本对象映射",
+      "description": "删除版本对象映射",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "自增主键（id / uuid 至少一个）"
+          },
+          "uuid": {
+            "type": "string",
+            "description": "业务键（id / uuid 至少一个）"
+          },
+          "hard": {
+            "type": "boolean",
+            "description": "默认 false 软删除；true 物理删除"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_design_version_object_delete"
+    },
+    {
+      "name": "workspace_design_file_log_list",
+      "ffi_symbol": "post_design_file_log_list",
+      "title": "设计文件变动日志列表（可按 design_uid / project_uid / version_uuid 过滤）",
+      "description": "设计文件变动日志列表（可按 design_uid / project_uid / version_uuid 过滤）",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer",
+            "description": "默认 1"
+          },
+          "page_size": {
+            "type": "integer",
+            "description": "默认 20，上限 200"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "替代分页，范围 1–1000；设置后 offset=0"
+          },
+          "include_deleted": {
+            "type": "boolean",
+            "description": "仅对软删除资源有效"
+          },
+          "order": {
+            "type": "string",
+            "description": "逗号分隔；字段 + 可选 asc / desc；非法值回退默认 id DESC"
+          },
+          "filter": {
+            "type": "object",
+            "description": "过滤条件；可含 keyword、<field>_like 以及资源字段等值过滤"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_design_file_log_list"
+    },
+    {
+      "name": "workspace_design_file_log_get",
+      "ffi_symbol": "post_design_file_log_get",
+      "title": "文件变动日志详情",
+      "description": "文件变动日志详情",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "自增主键（id / uuid 至少一个）"
+          },
+          "uuid": {
+            "type": "string",
+            "description": "业务键（id / uuid 至少一个）"
+          },
+          "include_deleted": {
+            "type": "boolean",
+            "description": "是否包含已软删除记录"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_design_file_log_get"
+    },
+    {
+      "name": "workspace_design_file_log_create",
+      "ffi_symbol": "post_design_file_log_create",
+      "title": "新建文件变动日志（design_uid 必填）",
+      "description": "新建文件变动日志（design_uid 必填）",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "uuid": {
+            "type": "string",
+            "description": "可选；缺省自动生成"
+          },
+          "name": {
+            "type": "string",
+            "description": "资源名称（按资源表必填）"
+          },
+          "description": {
+            "type": "string",
+            "description": "描述"
+          }
+        },
+        "additionalProperties": true
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_design_file_log_create"
+    },
+    {
+      "name": "workspace_design_file_log_update",
+      "ffi_symbol": "post_design_file_log_update",
+      "title": "更新文件变动日志",
+      "description": "更新文件变动日志",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "自增主键（id / uuid 至少一个）"
+          },
+          "uuid": {
+            "type": "string",
+            "description": "业务键（id / uuid 至少一个）"
+          },
+          "name": {
+            "type": "string",
+            "description": "要更新的资源字段（可平铺多个，见资源表）"
+          },
+          "description": {
+            "type": "string",
+            "description": "要更新的资源字段（可平铺多个，见资源表）"
+          }
+        },
+        "additionalProperties": true
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_design_file_log_update"
+    },
+    {
+      "name": "workspace_design_file_log_delete",
+      "ffi_symbol": "post_design_file_log_delete",
+      "title": "删除文件变动日志",
+      "description": "删除文件变动日志",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "自增主键（id / uuid 至少一个）"
+          },
+          "uuid": {
+            "type": "string",
+            "description": "业务键（id / uuid 至少一个）"
+          },
+          "hard": {
+            "type": "boolean",
+            "description": "默认 false 软删除；true 物理删除"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_design_file_log_delete"
+    },
+    {
+      "name": "workspace_save_design",
+      "ffi_symbol": "post_save_design",
+      "title": "保存当前设计到 workspace 项目并升版（文件入 ostfil，元数据入数据库）",
+      "description": "保存当前设计到 workspace 项目并升版（文件入 ostfil，元数据入数据库）；输入：{project_uid, file_name?, puid?, uuid?, ver?, object_info?}",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "project_uid": {
+            "type": "string",
+            "description": "字段 project_uid（详见 docs/mcp.md）"
+          },
+          "file_name": {
+            "type": "string",
+            "description": "字段 file_name（详见 docs/mcp.md）"
+          },
+          "puid": {
+            "type": "string",
+            "description": "字段 puid（详见 docs/mcp.md）"
+          },
+          "uuid": {
+            "type": "string",
+            "description": "字段 uuid（详见 docs/mcp.md）"
+          },
+          "ver": {
+            "type": "string",
+            "description": "字段 ver（详见 docs/mcp.md）"
+          },
+          "object_info": {
+            "type": "string",
+            "description": "字段 object_info（详见 docs/mcp.md）"
+          }
+        },
+        "additionalProperties": true
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_save_design"
+    },
+    {
+      "name": "workspace_design_version_history",
+      "ffi_symbol": "post_design_version_history",
+      "title": "版本更新历史（关联设计文件名）",
+      "description": "版本更新历史（关联设计文件名）；输入：{project_uid?, design_uid?, limit?}（二者至少一个）",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "project_uid": {
+            "type": "string",
+            "description": "字段 project_uid（详见 docs/mcp.md）"
+          },
+          "design_uid": {
+            "type": "string",
+            "description": "字段 design_uid（详见 docs/mcp.md）"
+          },
+          "limit": {
+            "type": "string",
+            "description": "字段 limit（详见 docs/mcp.md）"
+          }
+        },
+        "additionalProperties": true
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_design_version_history"
+    },
+    {
+      "name": "workspace_open_design",
+      "ffi_symbol": "post_open_design",
+      "title": "把 ostfil 中的设计文件取到本地临时路径并用对应软件打开",
+      "description": "把 ostfil 中的设计文件取到本地临时路径并用对应软件打开；输入：{uuid}",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "uuid": {
+            "type": "string",
+            "description": "字段 uuid（详见 docs/mcp.md）"
+          }
+        },
+        "additionalProperties": true
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_open_design"
+    },
+    {
+      "name": "workspace_screen_work_dir_list",
+      "ffi_symbol": "post_screen_work_dir_list",
+      "title": "列出 <run_dir>/screen/*.screen 工作目录、screen.json 与 design_file…",
+      "description": "列出 <run_dir>/screen/*.screen 工作目录、screen.json 与 design_files 注册状态；输入：{app_dir?}",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer",
+            "description": "默认 1"
+          },
+          "page_size": {
+            "type": "integer",
+            "description": "默认 20，上限 200"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "替代分页，范围 1–1000；设置后 offset=0"
+          },
+          "include_deleted": {
+            "type": "boolean",
+            "description": "仅对软删除资源有效"
+          },
+          "order": {
+            "type": "string",
+            "description": "逗号分隔；字段 + 可选 asc / desc；非法值回退默认 id DESC"
+          },
+          "filter": {
+            "type": "object",
+            "description": "过滤条件；可含 keyword、<field>_like 以及资源字段等值过滤"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_screen_work_dir_list"
+    },
+    {
+      "name": "workspace_upgrade_screen_design",
+      "ffi_symbol": "post_upgrade_screen_design",
+      "title": "注册 / 升级 screen 设计文件：写版本、版本对象映射、文件变动日志，更新 latest_version，并补齐…",
+      "description": "注册 / 升级 screen 设计文件：写版本、版本对象映射、文件变动日志，更新 latest_version，并补齐 screen.json 关联字段；输入：{design_uid?/file_uuid?, work_dir?, name?, project?, project_uid?, register?, action?, version?, logs?, source_dir?}",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "design_uid": {
+            "type": "string",
+            "description": "字段 design_uid（详见 docs/mcp.md）"
+          },
+          "file_uuid": {
+            "type": "string",
+            "description": "字段 file_uuid（详见 docs/mcp.md）"
+          },
+          "work_dir": {
+            "type": "string",
+            "description": "字段 work_dir（详见 docs/mcp.md）"
+          },
+          "name": {
+            "type": "string",
+            "description": "字段 name（详见 docs/mcp.md）"
+          },
+          "project": {
+            "type": "string",
+            "description": "字段 project（详见 docs/mcp.md）"
+          },
+          "project_uid": {
+            "type": "string",
+            "description": "字段 project_uid（详见 docs/mcp.md）"
+          },
+          "register": {
+            "type": "string",
+            "description": "字段 register（详见 docs/mcp.md）"
+          },
+          "action": {
+            "type": "string",
+            "description": "字段 action（详见 docs/mcp.md）"
+          },
+          "version": {
+            "type": "string",
+            "description": "字段 version（详见 docs/mcp.md）"
+          },
+          "logs": {
+            "type": "string",
+            "description": "字段 logs（详见 docs/mcp.md）"
+          },
+          "source_dir": {
+            "type": "string",
+            "description": "字段 source_dir（详见 docs/mcp.md）"
+          }
+        },
+        "additionalProperties": true
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_upgrade_screen_design"
+    },
+    {
+      "name": "workspace_import_design",
+      "ffi_symbol": "post_import_design",
+      "title": "导入本机文件/目录：可编辑设计文件迁移进 ostfil 并创建版本；目录按规则匹配（screen 注册）；save_r…",
+      "description": "导入本机文件/目录：可编辑设计文件迁移进 ostfil 并创建版本；目录按规则匹配（screen 注册）；save_rule=true 时保存目录匹配规则；输入：{project_uid, path, type_uid?, type_name?, name?, description?, create_by?, save_rule?, rule_type?, pattern?}",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "project_uid": {
+            "type": "string",
+            "description": "字段 project_uid（详见 docs/mcp.md）"
+          },
+          "path": {
+            "type": "string",
+            "description": "字段 path（详见 docs/mcp.md）"
+          },
+          "type_uid": {
+            "type": "string",
+            "description": "字段 type_uid（详见 docs/mcp.md）"
+          },
+          "type_name": {
+            "type": "string",
+            "description": "字段 type_name（详见 docs/mcp.md）"
+          },
+          "name": {
+            "type": "string",
+            "description": "字段 name（详见 docs/mcp.md）"
+          },
+          "description": {
+            "type": "string",
+            "description": "字段 description（详见 docs/mcp.md）"
+          },
+          "create_by": {
+            "type": "string",
+            "description": "字段 create_by（详见 docs/mcp.md）"
+          },
+          "save_rule": {
+            "type": "string",
+            "description": "字段 save_rule（详见 docs/mcp.md）"
+          },
+          "rule_type": {
+            "type": "string",
+            "description": "字段 rule_type（详见 docs/mcp.md）"
+          },
+          "pattern": {
+            "type": "string",
+            "description": "字段 pattern（详见 docs/mcp.md）"
+          }
+        },
+        "additionalProperties": true
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_import_design"
+    },
+    {
+      "name": "workspace_design_dir_match",
+      "ffi_symbol": "post_design_dir_match",
+      "title": "目录匹配：返回是否命中规则及对应设计类型",
+      "description": "目录匹配：返回是否命中规则及对应设计类型；输入：{path}",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "字段 path（详见 docs/mcp.md）"
+          }
+        },
+        "additionalProperties": true
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_design_dir_match"
+    },
+    {
+      "name": "workspace_design_dir_rule_list",
+      "ffi_symbol": "post_design_dir_rule_list",
+      "title": "目录匹配规则列表",
+      "description": "目录匹配规则列表；输入：{limit?, filter?}",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer",
+            "description": "默认 1"
+          },
+          "page_size": {
+            "type": "integer",
+            "description": "默认 20，上限 200"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "替代分页，范围 1–1000；设置后 offset=0"
+          },
+          "include_deleted": {
+            "type": "boolean",
+            "description": "仅对软删除资源有效"
+          },
+          "order": {
+            "type": "string",
+            "description": "逗号分隔；字段 + 可选 asc / desc；非法值回退默认 id DESC"
+          },
+          "filter": {
+            "type": "object",
+            "description": "过滤条件；可含 keyword、<field>_like 以及资源字段等值过滤"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_design_dir_rule_list"
+    },
+    {
+      "name": "workspace_design_dir_rule_get",
+      "ffi_symbol": "post_design_dir_rule_get",
+      "title": "目录匹配规则详情",
+      "description": "目录匹配规则详情；输入：{uuid}",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "自增主键（id / uuid 至少一个）"
+          },
+          "uuid": {
+            "type": "string",
+            "description": "业务键（id / uuid 至少一个）"
+          },
+          "include_deleted": {
+            "type": "boolean",
+            "description": "是否包含已软删除记录"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_design_dir_rule_get"
+    },
+    {
+      "name": "workspace_design_dir_rule_create",
+      "ffi_symbol": "post_design_dir_rule_create",
+      "title": "新建目录匹配规则（rule_type、pattern 必填；type_uid/type_name 指定类型）",
+      "description": "新建目录匹配规则（rule_type、pattern 必填；type_uid/type_name 指定类型）",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "uuid": {
+            "type": "string",
+            "description": "可选；缺省自动生成"
+          },
+          "name": {
+            "type": "string",
+            "description": "资源名称（按资源表必填）"
+          },
+          "description": {
+            "type": "string",
+            "description": "描述"
+          }
+        },
+        "additionalProperties": true
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_design_dir_rule_create"
+    },
+    {
+      "name": "workspace_design_dir_rule_update",
+      "ffi_symbol": "post_design_dir_rule_update",
+      "title": "更新目录匹配规则",
+      "description": "更新目录匹配规则",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "自增主键（id / uuid 至少一个）"
+          },
+          "uuid": {
+            "type": "string",
+            "description": "业务键（id / uuid 至少一个）"
+          },
+          "name": {
+            "type": "string",
+            "description": "要更新的资源字段（可平铺多个，见资源表）"
+          },
+          "description": {
+            "type": "string",
+            "description": "要更新的资源字段（可平铺多个，见资源表）"
+          }
+        },
+        "additionalProperties": true
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_design_dir_rule_update"
+    },
+    {
+      "name": "workspace_design_dir_rule_delete",
+      "ffi_symbol": "post_design_dir_rule_delete",
+      "title": "删除目录匹配规则",
+      "description": "删除目录匹配规则；输入：{uuid}",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "自增主键（id / uuid 至少一个）"
+          },
+          "uuid": {
+            "type": "string",
+            "description": "业务键（id / uuid 至少一个）"
+          },
+          "hard": {
+            "type": "boolean",
+            "description": "默认 false 软删除；true 物理删除"
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务状态码（成功时一般为 200，部分库为 0，以库约定为准）"
+          },
+          "data": {
+            "description": "响应数据"
+          },
+          "msg": {
+            "type": "string",
+            "description": "success 或错误描述"
+          }
+        },
+        "required": [
+          "code",
+          "data",
+          "msg"
+        ]
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "uuid": "6b2cac42-0389-49b1-a74a-55d133148400:workspace_design_dir_rule_delete"
+    }
+  ]
+}

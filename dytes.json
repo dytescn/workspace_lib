@@ -1,7 +1,7 @@
 {
   "name": "workspace_lib",
   "uuid": "6b2cac42-0389-49b1-a74a-55d133148400",
-  "version": "1.0.11",
+  "version": "1.0.12",
   "description": "project and workspace database capability",
   "keywords": [
     "workspace",
@@ -13,17 +13,30 @@
   "type": "sys",
   "license": "MIT",
   "platform-exports": {
-    "windows": {
+    "windows_x64": {
       "./target/release/workspace_lib.dll": "workspace_lib.dll",
-      "./docs/mcp.md": "mcp.md"
+      "./docs/mcp.md": "mcp.md",
+      "./mcp.json": "mcp.json"
     },
-    "linux": {
+    "linux_x64": {
       "./target/release/libworkspace_lib.so": "workspace_lib.so",
-      "./docs/mcp.md": "mcp.md"
+      "./docs/mcp.md": "mcp.md",
+      "./mcp.json": "mcp.json"
     },
-    "macos": {
+    "linux_arm64": {
+      "./target/release/libworkspace_lib.so": "workspace_lib.alib",
+      "./docs/mcp.md": "mcp.md",
+      "./mcp.json": "mcp.json"
+    },
+    "macos_x64": {
       "./target/release/libworkspace_lib.dylib": "workspace_lib.dylib",
-      "./docs/mcp.md": "mcp.md"
+      "./docs/mcp.md": "mcp.md",
+      "./mcp.json": "mcp.json"
+    },
+    "macos_arm64": {
+      "./target/release/libworkspace_lib.dylib": "workspace_lib.dylib",
+      "./docs/mcp.md": "mcp.md",
+      "./mcp.json": "mcp.json"
     }
   },
   "dependencies-sys": {
